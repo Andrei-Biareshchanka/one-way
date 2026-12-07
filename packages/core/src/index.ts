@@ -1,1 +1,2 @@
-export const BOARD_SIZE = 9;
+export { BOARD_SIZE, isInsideBoard } from "./board.js";
+export type { Position } from "./board.js";
