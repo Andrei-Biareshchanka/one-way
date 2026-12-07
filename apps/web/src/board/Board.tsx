@@ -7,18 +7,29 @@ import {
   getBoardCells,
   toScreenCoordinate,
 } from "./boardGeometry";
+import { GoalSide } from "./GoalSide";
 import { MoveTarget } from "./MoveTarget";
 import { Pawn } from "./Pawn";
 import { getPlayerStyle } from "./playerStyles";
+import { WinnerCell } from "./WinnerCell";
 
 interface BoardProps {
   players: Player[];
   turn: number;
+  winner: number | null;
   legalMoves: Position[];
   onMove: (target: Position) => void;
 }
 
-export function Board({ players, turn, legalMoves, onMove }: BoardProps) {
+export function Board({
+  players,
+  turn,
+  winner,
+  legalMoves,
+  onMove,
+}: BoardProps) {
+  const winningPlayer = winner === null ? undefined : players[winner];
+
   return (
     <svg
       viewBox={`${FRAME.start} ${FRAME.start} ${FRAME.size} ${FRAME.size}`}
@@ -34,6 +45,14 @@ export function Board({ players, turn, legalMoves, onMove }: BoardProps) {
         rx={4}
         className="fill-board-frame"
       />
+      {players.map((player, index) => (
+        <GoalSide
+          key={player.goal}
+          side={player.goal}
+          colorClass={getPlayerStyle(index).fillClass}
+          isWinner={index === winner}
+        />
+      ))}
       <rect
         x={BACKGROUND.start}
         y={BACKGROUND.start}
@@ -53,6 +72,13 @@ export function Board({ players, turn, legalMoves, onMove }: BoardProps) {
           className="fill-cell"
         />
       ))}
+      {winner !== null && winningPlayer && (
+        <WinnerCell
+          position={winningPlayer.position}
+          fillClass={getPlayerStyle(winner).fillClass}
+          strokeClass={getPlayerStyle(winner).strokeClass}
+        />
+      )}
       {legalMoves.map((position) => (
         <MoveTarget
           key={`${position.x}-${position.y}`}

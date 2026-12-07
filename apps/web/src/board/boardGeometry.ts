@@ -1,4 +1,4 @@
-import { BOARD_SIZE, type Position } from "@one-way/core";
+import { BOARD_SIZE, type Position, type Side } from "@one-way/core";
 
 export const CELL_SIZE = 10;
 export const GAP_SIZE = 2;
@@ -19,6 +19,18 @@ export const FRAME = {
   start: -BOARD_MARGIN,
   size: BOARD_VIEW_SIZE + 2 * BOARD_MARGIN,
 } as const;
+
+const FAR_EDGE = BACKGROUND.start + BACKGROUND.size;
+
+export const SIDE_STRIPS: Record<
+  Side,
+  { x: number; y: number; width: number; height: number }
+> = {
+  top: { x: 0, y: FRAME.start, width: BOARD_VIEW_SIZE, height: FRAME_WIDTH },
+  bottom: { x: 0, y: FAR_EDGE, width: BOARD_VIEW_SIZE, height: FRAME_WIDTH },
+  left: { x: FRAME.start, y: 0, width: FRAME_WIDTH, height: BOARD_VIEW_SIZE },
+  right: { x: FAR_EDGE, y: 0, width: FRAME_WIDTH, height: BOARD_VIEW_SIZE },
+};
 
 export function getBoardCells(): Position[] {
   return Array.from({ length: BOARD_SIZE * BOARD_SIZE }, (_, index) => ({

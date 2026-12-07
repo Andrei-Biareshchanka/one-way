@@ -15,6 +15,7 @@ export function LocalGame() {
       <Board
         players={game.players}
         turn={game.turn}
+        winner={game.winner}
         legalMoves={legalMoves}
         onMove={move}
       />
