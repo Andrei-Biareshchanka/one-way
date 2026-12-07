@@ -1,1 +1,7 @@
 @import "tailwindcss";
+
+@theme {
+  --color-board-frame: #8d97a6;
+  --color-board: #b8c0cc;
+  --color-cell: #eef1f5;
+}
