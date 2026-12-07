@@ -2,7 +2,7 @@
 
 An online game for 2 or 4 players: be the first to move your pawn to the opposite side of the board, and use walls to slow your opponents down.
 
-**Status:** in progress. The board and starting pawns are rendered; pawn moves come next.
+**Status:** in progress. Legal pawn moves are highlighted; making a move comes next.
 
 ## Tech stack
 
