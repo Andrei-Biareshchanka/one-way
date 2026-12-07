@@ -7,29 +7,24 @@ import {
   getBoardCells,
   toScreenCoordinate,
 } from "./boardGeometry";
-import { MoveHint } from "./MoveHint";
+import { MoveTarget } from "./MoveTarget";
 import { Pawn } from "./Pawn";
-
-const PAWN_COLOR_CLASSES = [
-  "fill-player-1",
-  "fill-player-2",
-  "fill-player-3",
-  "fill-player-4",
-] as const;
+import { getPlayerStyle } from "./playerStyles";
 
 interface BoardProps {
   players: Player[];
   turn: number;
   legalMoves: Position[];
+  onMove: (target: Position) => void;
 }
 
-export function Board({ players, turn, legalMoves }: BoardProps) {
+export function Board({ players, turn, legalMoves, onMove }: BoardProps) {
   return (
     <svg
       viewBox={`${FRAME.start} ${FRAME.start} ${FRAME.size} ${FRAME.size}`}
-      role="img"
+      role="group"
       aria-label="Game board"
-      className="w-[min(90vw,70vh)]"
+      className="w-[min(90vw,65vh)]"
     >
       <rect
         x={FRAME.start}
@@ -59,17 +54,18 @@ export function Board({ players, turn, legalMoves }: BoardProps) {
         />
       ))}
       {legalMoves.map((position) => (
-        <MoveHint
+        <MoveTarget
           key={`${position.x}-${position.y}`}
           position={position}
-          colorClass={PAWN_COLOR_CLASSES[turn] ?? ""}
+          colorClass={getPlayerStyle(turn).fillClass}
+          onSelect={onMove}
         />
       ))}
       {players.map((player, index) => (
         <Pawn
           key={player.goal}
           position={player.position}
-          colorClass={PAWN_COLOR_CLASSES[index] ?? ""}
+          colorClass={getPlayerStyle(index).fillClass}
         />
       ))}
     </svg>
