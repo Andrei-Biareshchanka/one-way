@@ -1,4 +1,4 @@
-import type { Player } from "@one-way/core";
+import type { Player, Position } from "@one-way/core";
 
 import {
   BACKGROUND,
@@ -7,6 +7,7 @@ import {
   getBoardCells,
   toScreenCoordinate,
 } from "./boardGeometry";
+import { MoveHint } from "./MoveHint";
 import { Pawn } from "./Pawn";
 
 const PAWN_COLOR_CLASSES = [
@@ -18,9 +19,11 @@ const PAWN_COLOR_CLASSES = [
 
 interface BoardProps {
   players: Player[];
+  turn: number;
+  legalMoves: Position[];
 }
 
-export function Board({ players }: BoardProps) {
+export function Board({ players, turn, legalMoves }: BoardProps) {
   return (
     <svg
       viewBox={`${FRAME.start} ${FRAME.start} ${FRAME.size} ${FRAME.size}`}
@@ -53,6 +56,13 @@ export function Board({ players }: BoardProps) {
           height={CELL_SIZE}
           rx={1}
           className="fill-cell"
+        />
+      ))}
+      {legalMoves.map((position) => (
+        <MoveHint
+          key={`${position.x}-${position.y}`}
+          position={position}
+          colorClass={PAWN_COLOR_CLASSES[turn] ?? ""}
         />
       ))}
       {players.map((player, index) => (
