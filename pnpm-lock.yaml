@@ -17,6 +17,9 @@ importers:
 
   apps/web:
     dependencies:
+      '@one-way/core':
+        specifier: workspace:*
+        version: link:../../packages/core
       next:
         specifier: 16.5.1
         version: 16.5.1(@babel/core@7.29.17)(@types/node@22.20.7)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
