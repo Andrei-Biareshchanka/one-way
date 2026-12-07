@@ -2,6 +2,7 @@ import { BOARD_SIZE, type Position } from "@one-way/core";
 
 export const CELL_SIZE = 10;
 export const GAP_SIZE = 2;
+export const PAWN_RADIUS = 3.8;
 const BOARD_VIEW_SIZE = BOARD_SIZE * CELL_SIZE + (BOARD_SIZE - 1) * GAP_SIZE;
 
 const BOARD_PADDING = 1;
@@ -27,4 +28,8 @@ export function getBoardCells(): Position[] {
 
 export function toScreenCoordinate(cellIndex: number): number {
   return cellIndex * (CELL_SIZE + GAP_SIZE);
+}
+
+export function toScreenCenter(cellIndex: number): number {
+  return toScreenCoordinate(cellIndex) + CELL_SIZE / 2;
 }

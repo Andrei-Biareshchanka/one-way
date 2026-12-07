@@ -1,12 +1,26 @@
+import type { Player } from "@one-way/core";
+
 import {
+  BACKGROUND,
   CELL_SIZE,
   FRAME,
-  BACKGROUND,
   getBoardCells,
   toScreenCoordinate,
 } from "./boardGeometry";
+import { Pawn } from "./Pawn";
 
-export function Board() {
+const PAWN_COLOR_CLASSES = [
+  "fill-player-1",
+  "fill-player-2",
+  "fill-player-3",
+  "fill-player-4",
+] as const;
+
+interface BoardProps {
+  players: Player[];
+}
+
+export function Board({ players }: BoardProps) {
   return (
     <svg
       viewBox={`${FRAME.start} ${FRAME.start} ${FRAME.size} ${FRAME.size}`}
@@ -39,6 +53,13 @@ export function Board() {
           height={CELL_SIZE}
           rx={1}
           className="fill-cell"
+        />
+      ))}
+      {players.map((player, index) => (
+        <Pawn
+          key={player.goal}
+          position={player.position}
+          colorClass={PAWN_COLOR_CLASSES[index] ?? ""}
         />
       ))}
     </svg>
