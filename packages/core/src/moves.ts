@@ -1,5 +1,6 @@
 import { isInsideBoard, isSamePosition, type Position } from "./board.js";
 import type { GameState, Player } from "./game.js";
+import { isBlocked } from "./walls.js";
 
 const UP: Position = { x: 0, y: -1 };
 const DOWN: Position = { x: 0, y: 1 };
@@ -20,24 +21,31 @@ function isTaken(target: Position, players: Player[]): boolean {
   return players.some(({ position }) => isSamePosition(position, target));
 }
 
-function isFree(target: Position, players: Player[]): boolean {
-  return isInsideBoard(target) && !isTaken(target, players);
+type Obstacles = Pick<GameState, "players" | "walls">;
+
+function isOpen(from: Position, to: Position, { walls }: Obstacles): boolean {
+  return isInsideBoard(to) && !isBlocked(from, to, walls);
+}
+
+function canLand(from: Position, to: Position, obstacles: Obstacles): boolean {
+  return isOpen(from, to, obstacles) && !isTaken(to, obstacles.players);
 }
 
 function getMovesToward(
   from: Position,
   direction: Position,
-  players: Player[],
+  obstacles: Obstacles,
 ): Position[] {
   const next = addStep(from, direction);
-  if (!isTaken(next, players)) return isInsideBoard(next) ? [next] : [];
+  if (!isOpen(from, next, obstacles)) return [];
+  if (!isTaken(next, obstacles.players)) return [next];
 
   const behind = addStep(next, direction);
-  if (isFree(behind, players)) return [behind];
+  if (canLand(next, behind, obstacles)) return [behind];
 
   return getSideDirections(direction)
     .map((side) => addStep(next, side))
-    .filter((target) => isFree(target, players));
+    .filter((target) => canLand(next, target, obstacles));
 }
 
 function removeRepeats(positions: Position[]): Position[] {
@@ -49,6 +57,7 @@ function removeRepeats(positions: Position[]): Position[] {
 
 export function getLegalMoves({
   players,
+  walls,
   turn,
   winner,
 }: GameState): Position[] {
@@ -57,7 +66,7 @@ export function getLegalMoves({
 
   return removeRepeats(
     DIRECTIONS.flatMap((direction) =>
-      getMovesToward(player.position, direction, players),
+      getMovesToward(player.position, direction, { players, walls }),
     ),
   );
 }

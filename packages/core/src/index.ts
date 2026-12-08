@@ -4,3 +4,6 @@ export { createGame } from "./game.js";
 export type { GameState, Player, PlayerCount, Side } from "./game.js";
 export { getLegalMoves } from "./moves.js";
 export { applyMove } from "./applyMove.js";
+export { getWallError, placeWall } from "./placeWall.js";
+export type { WallError } from "./placeWall.js";
+export type { PlacedWall, Wall, WallDirection } from "./walls.js";

@@ -1,4 +1,5 @@
 import { BOARD_SIZE, type Position } from "./board.js";
+import type { PlacedWall } from "./walls.js";
 
 export type PlayerCount = 2 | 4;
 export type Side = "top" | "bottom" | "left" | "right";
@@ -11,6 +12,7 @@ export interface Player {
 
 export interface GameState {
   players: Player[];
+  walls: PlacedWall[];
   turn: number;
   winner: number | null;
 }
@@ -42,5 +44,5 @@ export function createGame(playerCount: PlayerCount): GameState {
     wallsLeft: WALLS_PER_PLAYER[playerCount],
   }));
 
-  return { players, turn: 0, winner: null };
+  return { players, walls: [], turn: 0, winner: null };
 }

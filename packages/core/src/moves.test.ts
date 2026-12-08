@@ -3,6 +3,7 @@ import { describe, expect, it } from "vitest";
 import type { Position } from "./board.js";
 import { createGame, type GameState } from "./game.js";
 import { getLegalMoves } from "./moves.js";
+import type { Wall } from "./walls.js";
 
 function listMoves(state: GameState): string[] {
   return getLegalMoves(state)
@@ -16,6 +17,10 @@ function createGameWithPawns(...positions: Position[]): GameState {
     player.position = positions[index] ?? player.position;
   });
   return game;
+}
+
+function addWalls(game: GameState, ...walls: Wall[]): GameState {
+  return { ...game, walls: walls.map((wall) => ({ ...wall, owner: 0 })) };
 }
 
 describe("getLegalMoves", () => {
@@ -94,5 +99,46 @@ describe("getLegalMoves", () => {
     getLegalMoves(game);
 
     expect(game).toEqual(createGame(2));
+  });
+
+  describe("with walls", () => {
+    const pawn = { x: 4, y: 4 };
+    const opponent = { x: 4, y: 3 };
+    const wallBeforePawn: Wall = { x: 4, y: 3, direction: "horizontal" };
+    const wallBehindOpponent: Wall = { x: 4, y: 2, direction: "horizontal" };
+
+    it("does not step through a wall", () => {
+      const game = addWalls(createGameWithPawns(pawn), wallBeforePawn);
+
+      expect(listMoves(game)).toEqual(["3,4", "4,5", "5,4"]);
+    });
+
+    it("does not jump a pawn that stands behind a wall", () => {
+      const game = addWalls(
+        createGameWithPawns(pawn, opponent),
+        wallBeforePawn,
+      );
+
+      expect(listMoves(game)).toEqual(["3,4", "4,5", "5,4"]);
+    });
+
+    it("jumps sideways when a wall stands behind the pawn", () => {
+      const game = addWalls(
+        createGameWithPawns(pawn, opponent),
+        wallBehindOpponent,
+      );
+
+      expect(listMoves(game)).toEqual(["3,3", "3,4", "4,5", "5,3", "5,4"]);
+    });
+
+    it("does not jump sideways through a wall", () => {
+      const game = addWalls(
+        createGameWithPawns(pawn, opponent),
+        wallBehindOpponent,
+        { x: 3, y: 2, direction: "vertical" },
+      );
+
+      expect(listMoves(game)).toEqual(["3,4", "4,5", "5,3", "5,4"]);
+    });
   });
 });

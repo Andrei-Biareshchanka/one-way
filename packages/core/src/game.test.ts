@@ -23,6 +23,10 @@ describe("createGame", () => {
     expect(createGame(2)).toMatchObject({ turn: 0, winner: null });
   });
 
+  it("starts without walls on the board", () => {
+    expect(createGame(2).walls).toEqual([]);
+  });
+
   it("does not share objects between games", () => {
     const changedGame = createGame(2);
     for (const player of changedGame.players) {
