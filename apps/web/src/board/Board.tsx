@@ -1,4 +1,5 @@
 import type { Player, Position } from "@one-way/core";
+import type { ReactNode } from "react";
 
 import {
   BACKGROUND,
@@ -19,6 +20,7 @@ interface BoardProps {
   winner: number | null;
   legalMoves: Position[];
   onMove: (target: Position) => void;
+  children: ReactNode;
 }
 
 export function Board({
@@ -27,6 +29,7 @@ export function Board({
   winner,
   legalMoves,
   onMove,
+  children,
 }: BoardProps) {
   const winningPlayer = winner === null ? undefined : players[winner];
 
@@ -87,6 +90,7 @@ export function Board({
           onSelect={onMove}
         />
       ))}
+      {children}
       {players.map((player, index) => (
         <Pawn
           key={player.goal}

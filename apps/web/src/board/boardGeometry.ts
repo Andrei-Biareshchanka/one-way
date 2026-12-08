@@ -1,4 +1,10 @@
-import { BOARD_SIZE, type Position, type Side } from "@one-way/core";
+import {
+  BOARD_SIZE,
+  type Position,
+  type Side,
+  type Wall,
+  type WallDirection,
+} from "@one-way/core";
 
 export const CELL_SIZE = 10;
 export const GAP_SIZE = 2;
@@ -45,4 +51,49 @@ export function toScreenCoordinate(cellIndex: number): number {
 
 export function toScreenCenter(cellIndex: number): number {
   return toScreenCoordinate(cellIndex) + CELL_SIZE / 2;
+}
+
+const WALL_LENGTH = 2 * CELL_SIZE + GAP_SIZE;
+const WALL_ZONE_LENGTH = CELL_SIZE + GAP_SIZE;
+const WALL_ZONE_WIDTH = 2 * GAP_SIZE;
+const WALL_DIRECTIONS: readonly WallDirection[] = ["horizontal", "vertical"];
+const WALL_POINTS_PER_SIDE = BOARD_SIZE - 1;
+
+export function getWallSpots(): Wall[] {
+  return WALL_DIRECTIONS.flatMap((direction) =>
+    Array.from({ length: WALL_POINTS_PER_SIDE ** 2 }, (_, index) => ({
+      x: index % WALL_POINTS_PER_SIDE,
+      y: Math.floor(index / WALL_POINTS_PER_SIDE),
+      direction,
+    })),
+  );
+}
+
+function toCrossingCenter(pointIndex: number): number {
+  return toScreenCoordinate(pointIndex) + CELL_SIZE + GAP_SIZE / 2;
+}
+
+function toCenteredRect(
+  { x, y, direction }: Wall,
+  length: number,
+  thickness: number,
+) {
+  const isHorizontal = direction === "horizontal";
+  const width = isHorizontal ? length : thickness;
+  const height = isHorizontal ? thickness : length;
+
+  return {
+    x: toCrossingCenter(x) - width / 2,
+    y: toCrossingCenter(y) - height / 2,
+    width,
+    height,
+  };
+}
+
+export function toWallRect(wall: Wall) {
+  return toCenteredRect(wall, WALL_LENGTH, GAP_SIZE);
+}
+
+export function toWallZoneRect(wall: Wall) {
+  return toCenteredRect(wall, WALL_ZONE_LENGTH, WALL_ZONE_WIDTH);
 }
