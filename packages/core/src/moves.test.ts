@@ -11,7 +11,7 @@ function listMoves(state: GameState): string[] {
 }
 
 function createGameWithPawns(...positions: Position[]): GameState {
-  const game = createGame(2);
+  const game = createGame(positions.length > 2 ? 4 : 2);
   game.players.forEach((player, index) => {
     player.position = positions[index] ?? player.position;
   });
@@ -35,10 +35,51 @@ describe("getLegalMoves", () => {
     expect(listMoves(game)).toEqual(["0,1", "1,0"]);
   });
 
-  it("skips a cell taken by another pawn", () => {
-    const game = createGameWithPawns({ x: 4, y: 8 }, { x: 4, y: 7 });
+  it("jumps straight over an adjacent pawn", () => {
+    const game = createGameWithPawns({ x: 4, y: 4 }, { x: 4, y: 3 });
 
-    expect(listMoves(game)).toEqual(["3,8", "5,8"]);
+    expect(listMoves(game)).toEqual(["3,4", "4,2", "4,5", "5,4"]);
+  });
+
+  it("jumps sideways when the board ends behind the pawn", () => {
+    const game = createGameWithPawns({ x: 4, y: 1 }, { x: 4, y: 0 });
+
+    expect(listMoves(game)).toEqual(["3,0", "3,1", "4,2", "5,0", "5,1"]);
+  });
+
+  it("jumps sideways instead of over two pawns in a row", () => {
+    const game = createGameWithPawns(
+      { x: 4, y: 4 },
+      { x: 4, y: 3 },
+      { x: 4, y: 2 },
+    );
+
+    expect(listMoves(game)).toEqual(["3,3", "3,4", "4,5", "5,3", "5,4"]);
+  });
+
+  it("skips a sideways cell taken by another pawn", () => {
+    const game = createGameWithPawns(
+      { x: 4, y: 4 },
+      { x: 4, y: 3 },
+      { x: 4, y: 2 },
+      { x: 3, y: 3 },
+    );
+
+    expect(listMoves(game)).not.toContain("3,3");
+    expect(listMoves(game)).toContain("5,3");
+  });
+
+  it("lists a cell reachable around two pawns only once", () => {
+    const game = createGameWithPawns(
+      { x: 1, y: 4 },
+      { x: 1, y: 3 },
+      { x: 1, y: 2 },
+      { x: 0, y: 4 },
+    );
+
+    const cornerMoves = listMoves(game).filter((move) => move === "0,3");
+
+    expect(cornerMoves).toHaveLength(1);
   });
 
   it("offers moves for the player whose turn it is", () => {

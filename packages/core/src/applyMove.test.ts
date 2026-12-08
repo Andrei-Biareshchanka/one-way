@@ -60,6 +60,21 @@ describe("applyMove", () => {
     expect(next.winner).toBe(turn);
   });
 
+  it.each([
+    { jump: "straight", opponent: { x: 4, y: 1 }, to: { x: 4, y: 0 } },
+    { jump: "sideways", opponent: { x: 4, y: 0 }, to: { x: 3, y: 0 } },
+  ])("declares a winner after a $jump jump", ({ opponent, to }) => {
+    const from = { x: 4, y: opponent.y + 1 };
+    const game = createGameAt(2, 0, from);
+    const players = game.players.map((player, index) =>
+      index === 1 ? { ...player, position: opponent } : player,
+    );
+
+    const next = applyMove({ ...game, players }, to);
+
+    expect(next.winner).toBe(0);
+  });
+
   it("allows no moves after the game is won", () => {
     const game = createGameAt(2, 0, { x: 2, y: 1 });
 
