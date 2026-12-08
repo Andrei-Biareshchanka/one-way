@@ -1,6 +1,7 @@
 import { BOARD_SIZE, isSamePosition, type Position } from "./board.js";
 import type { GameState, Side } from "./game.js";
 import { getLegalMoves } from "./moves.js";
+import { getNextTurn } from "./turn.js";
 
 const LAST = BOARD_SIZE - 1;
 
@@ -29,5 +30,5 @@ export function applyMove(state: GameState, target: Position): GameState {
     return { ...state, players, winner: state.turn };
   }
 
-  return { ...state, players, turn: (state.turn + 1) % players.length };
+  return { ...state, players, turn: getNextTurn(state) };
 }
