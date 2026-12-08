@@ -1,17 +1,7 @@
 import { isInsideBoard, isSamePosition, type Position } from "./board.js";
+import { addStep, DIRECTIONS, DOWN, LEFT, RIGHT, UP } from "./directions.js";
 import type { GameState, Player } from "./game.js";
 import { isBlocked } from "./walls.js";
-
-const UP: Position = { x: 0, y: -1 };
-const DOWN: Position = { x: 0, y: 1 };
-const LEFT: Position = { x: -1, y: 0 };
-const RIGHT: Position = { x: 1, y: 0 };
-
-const DIRECTIONS = [UP, DOWN, LEFT, RIGHT] as const;
-
-function addStep({ x, y }: Position, step: Position): Position {
-  return { x: x + step.x, y: y + step.y };
-}
 
 function getSideDirections(direction: Position): Position[] {
   return direction.x === 0 ? [LEFT, RIGHT] : [UP, DOWN];

@@ -32,7 +32,7 @@ const SEATS: Record<PlayerCount, readonly Seat[]> = {
   4: [BOTTOM_SEAT, LEFT_SEAT, TOP_SEAT, RIGHT_SEAT],
 };
 
-const WALLS_PER_PLAYER: Record<PlayerCount, number> = {
+export const WALLS_PER_PLAYER: Record<PlayerCount, number> = {
   2: 10,
   4: 5,
 };

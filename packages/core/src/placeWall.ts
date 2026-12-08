@@ -1,9 +1,11 @@
 import { BOARD_SIZE } from "./board.js";
 import type { GameState } from "./game.js";
+import { hasPathToGoal } from "./path.js";
 import { getNextTurn } from "./turn.js";
 import type { Wall } from "./walls.js";
 
-export type WallError = "game-over" | "outside" | "no-walls-left" | "overlap";
+export type WallError =
+  "game-over" | "outside" | "no-walls-left" | "overlap" | "blocks-path";
 
 const LAST_WALL_POINT = BOARD_SIZE - 2;
 
@@ -24,14 +26,22 @@ function isOverlapping(first: Wall, second: Wall): boolean {
     : distance.x === 0 && distance.y === 1;
 }
 
-export function getWallError(
-  { players, turn, winner, walls }: GameState,
-  wall: Wall,
-): WallError | null {
+function isBlockingPath({ players, walls }: GameState, wall: Wall): boolean {
+  const nextWalls = [...walls, wall];
+
+  return players.some(
+    ({ position, goal }) => !hasPathToGoal(position, goal, nextWalls),
+  );
+}
+
+export function getWallError(state: GameState, wall: Wall): WallError | null {
+  const { players, turn, winner, walls } = state;
   if (winner !== null) return "game-over";
   if (!isWallPoint(wall.x) || !isWallPoint(wall.y)) return "outside";
   if (!players[turn]?.wallsLeft) return "no-walls-left";
   if (walls.some((placed) => isOverlapping(placed, wall))) return "overlap";
+
+  if (isBlockingPath(state, wall)) return "blocks-path";
 
   return null;
 }
@@ -48,5 +58,7 @@ export function placeWall(state: GameState, wall: Wall): GameState {
   );
   const walls = [...state.walls, { x, y, direction, owner: state.turn }];
 
-  return { ...state, players, walls, turn: getNextTurn(state) };
+  const nextState = { ...state, players, walls };
+
+  return { ...nextState, turn: getNextTurn(nextState) };
 }

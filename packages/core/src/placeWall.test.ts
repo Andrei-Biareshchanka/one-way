@@ -72,6 +72,21 @@ describe("getWallError", () => {
     expect(getWallError({ ...game, players }, wall)).toBe("no-walls-left");
   });
 
+  it.each([
+    { whose: "an opponent", turn: 0 },
+    { whose: "the current player", turn: 1 },
+  ])("rejects a wall that closes the path of $whose", ({ turn }) => {
+    const game = createGameWithWall({ x: 0, y: 0, direction: "vertical" });
+    const players = game.players.map((player, index) =>
+      index === 1 ? { ...player, position: { x: 0, y: 0 } } : player,
+    );
+    const closing: Wall = { x: 0, y: 1, direction: "horizontal" };
+
+    expect(getWallError({ ...game, players, turn }, closing)).toBe(
+      "blocks-path",
+    );
+  });
+
   it("rejects a wall after the game is won", () => {
     const game = { ...createGame(2), winner: 0 };
 

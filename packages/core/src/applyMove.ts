@@ -1,16 +1,8 @@
-import { BOARD_SIZE, isSamePosition, type Position } from "./board.js";
-import type { GameState, Side } from "./game.js";
+import { isSamePosition, type Position } from "./board.js";
+import type { GameState } from "./game.js";
+import { isOnSide } from "./goal.js";
 import { getLegalMoves } from "./moves.js";
 import { getNextTurn } from "./turn.js";
-
-const LAST = BOARD_SIZE - 1;
-
-const IS_ON_SIDE: Record<Side, (position: Position) => boolean> = {
-  top: ({ y }) => y === 0,
-  bottom: ({ y }) => y === LAST,
-  left: ({ x }) => x === 0,
-  right: ({ x }) => x === LAST,
-};
 
 function isLegalMove(state: GameState, target: Position): boolean {
   return getLegalMoves(state).some((move) => isSamePosition(move, target));
@@ -26,9 +18,9 @@ export function applyMove(state: GameState, target: Position): GameState {
     player === current ? { ...player, position: { ...target } } : player,
   );
 
-  if (IS_ON_SIDE[current.goal](target)) {
+  if (isOnSide(target, current.goal)) {
     return { ...state, players, winner: state.turn };
   }
 
-  return { ...state, players, turn: getNextTurn(state) };
+  return { ...state, players, turn: getNextTurn({ ...state, players }) };
 }
