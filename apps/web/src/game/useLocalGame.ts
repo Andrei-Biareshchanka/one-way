@@ -8,13 +8,13 @@ import {
   type Position,
   type Wall,
 } from "@one-way/core";
-import { useState } from "react";
+import { useLayoutEffect, useState } from "react";
 
-const DEFAULT_PLAYER_COUNT: PlayerCount = 2;
+export function useLocalGame(playerCount: PlayerCount) {
+  const [game, setGame] = useState(() => createGame(playerCount));
 
-export function useLocalGame() {
-  const [game, setGame] = useState(() => createGame(DEFAULT_PLAYER_COUNT));
-  const playerCount: PlayerCount = game.players.length === 4 ? 4 : 2;
+  // Next.js hides pages instead of unmounting them, so reset on leave.
+  useLayoutEffect(() => () => setGame(createGame(playerCount)), [playerCount]);
 
   const move = (target: Position) =>
     setGame((current) => applyMove(current, target));
@@ -22,14 +22,13 @@ export function useLocalGame() {
     setGame((current) =>
       getWallError(current, wall) ? current : placeWall(current, wall),
     );
-  const startGame = (count: PlayerCount) => setGame(createGame(count));
+  const restart = () => setGame(createGame(playerCount));
 
   return {
     game,
-    playerCount,
     legalMoves: getLegalMoves(game),
     move,
     buildWall,
-    startGame,
+    restart,
   };
 }
