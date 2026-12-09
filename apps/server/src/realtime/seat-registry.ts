@@ -1,0 +1,43 @@
+import type { WebSocket } from "ws";
+
+import type { Seating } from "../rooms/room-results.js";
+
+export interface SeatedClient {
+  client: WebSocket;
+  seat: number;
+}
+
+export class SeatRegistry {
+  private readonly seatingByClient = new Map<WebSocket, Seating>();
+  private readonly clientsByRoom = new Map<string, Set<WebSocket>>();
+
+  find(client: WebSocket): Seating | undefined {
+    return this.seatingByClient.get(client);
+  }
+
+  seat(client: WebSocket, seating: Seating): void {
+    this.seatingByClient.set(client, seating);
+    const clients = this.clientsByRoom.get(seating.roomId) ?? new Set();
+    clients.add(client);
+    this.clientsByRoom.set(seating.roomId, clients);
+  }
+
+  release(client: WebSocket): void {
+    const seating = this.seatingByClient.get(client);
+    if (!seating) {
+      return;
+    }
+    this.seatingByClient.delete(client);
+    this.clientsByRoom.get(seating.roomId)?.delete(client);
+  }
+
+  clientsInRoom(roomId: string): SeatedClient[] {
+    const clients = this.clientsByRoom.get(roomId) ?? [];
+
+    return [...clients].flatMap((client) => {
+      const seating = this.seatingByClient.get(client);
+
+      return seating ? [{ client, seat: seating.seat }] : [];
+    });
+  }
+}

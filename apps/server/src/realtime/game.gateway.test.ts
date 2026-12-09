@@ -1,0 +1,290 @@
+import "reflect-metadata";
+
+import type { INestApplication } from "@nestjs/common";
+import { WsAdapter } from "@nestjs/platform-ws";
+import { Test } from "@nestjs/testing";
+import type { ServerMessage } from "@one-way/core";
+import { afterAll, afterEach, beforeAll, describe, expect, it } from "vitest";
+
+import { AppModule } from "../app.module.js";
+import { GAME_SOCKET_PATH } from "./game.gateway.js";
+import { TestClient } from "./test-client.js";
+
+describe("GameGateway", () => {
+  let app: INestApplication;
+  let url: string;
+  let clients: TestClient[] = [];
+
+  beforeAll(async () => {
+    const module = await Test.createTestingModule({
+      imports: [AppModule],
+    }).compile();
+    app = module.createNestApplication();
+    app.useWebSocketAdapter(new WsAdapter(app));
+    await app.listen(0);
+    const address = (await app.getUrl()).replace("[::1]", "localhost");
+    url = `${address.replace("http", "ws")}${GAME_SOCKET_PATH}`;
+  });
+
+  afterEach(() => {
+    clients.forEach((client) => client.close());
+    clients = [];
+  });
+
+  afterAll(() => app.close());
+
+  async function connectClient(): Promise<TestClient> {
+    const client = await TestClient.connect(url);
+    clients.push(client);
+
+    return client;
+  }
+
+  async function createRoom(playerCount: 2 | 4): Promise<{
+    creator: TestClient;
+    roomId: string;
+  }> {
+    const creator = await connectClient();
+    creator.sendJson({ event: "createRoom", data: { playerCount } });
+    const message = await creator.nextMessage();
+    if (message.event !== "roomState") {
+      throw new Error(`Expected roomState, got ${message.event}`);
+    }
+
+    return { creator, roomId: message.data.roomId };
+  }
+
+  it("creates a room and sends its state to the creator", async () => {
+    const client = await connectClient();
+
+    client.sendJson({ event: "createRoom", data: { playerCount: 2 } });
+    const message = await client.nextMessage();
+
+    expect(message).toMatchObject({
+      event: "roomState",
+      data: { seat: 0, joinedCount: 1 },
+    });
+    expect(message.event === "roomState" && message.data.roomId).toMatch(
+      /^\d{6}$/,
+    );
+  });
+
+  it("gives the joining player the next seat", async () => {
+    const { roomId } = await createRoom(2);
+    const guest = await connectClient();
+
+    guest.sendJson({ event: "joinRoom", data: { roomId } });
+
+    expect(await guest.nextMessage()).toMatchObject({
+      event: "roomState",
+      data: { roomId, seat: 1, joinedCount: 2 },
+    });
+  });
+
+  it("tells the other players when someone joins", async () => {
+    const { creator, roomId } = await createRoom(2);
+    const guest = await connectClient();
+
+    guest.sendJson({ event: "joinRoom", data: { roomId } });
+
+    expect(await creator.nextMessage()).toMatchObject({
+      event: "roomState",
+      data: { seat: 0, joinedCount: 2 },
+    });
+  });
+
+  it("answers room-not-found for an unknown room", async () => {
+    const client = await connectClient();
+
+    client.sendJson({ event: "joinRoom", data: { roomId: "000000" } });
+
+    expect(await client.nextMessage()).toEqual({
+      event: "error",
+      data: { code: "room-not-found" },
+    });
+  });
+
+  it("answers room-full when all seats are taken", async () => {
+    const { roomId } = await createRoom(2);
+    (await connectClient()).sendJson({ event: "joinRoom", data: { roomId } });
+    const lateGuest = await connectClient();
+
+    lateGuest.sendJson({ event: "joinRoom", data: { roomId } });
+
+    expect(await lateGuest.nextMessage()).toEqual({
+      event: "error",
+      data: { code: "room-full" },
+    });
+  });
+
+  it("does not let a seated player create or join another room", async () => {
+    const { creator } = await createRoom(2);
+
+    creator.sendJson({ event: "createRoom", data: { playerCount: 4 } });
+
+    expect(await creator.nextMessage()).toEqual({
+      event: "error",
+      data: { code: "already-in-room" },
+    });
+  });
+
+  async function startGame(): Promise<{
+    first: TestClient;
+    second: TestClient;
+  }> {
+    const { creator: first, roomId } = await createRoom(2);
+    const second = await connectClient();
+    second.sendJson({ event: "joinRoom", data: { roomId } });
+    await second.nextMessage();
+    await first.nextMessage();
+
+    return { first, second };
+  }
+
+  it("refuses a move from a player who is not in a room", async () => {
+    const client = await connectClient();
+
+    client.sendJson({ event: "move", data: { x: 4, y: 7 } });
+
+    expect(await client.nextMessage()).toEqual({
+      event: "error",
+      data: { code: "not-in-room" },
+    });
+  });
+
+  it("refuses a move before every player has joined", async () => {
+    const { creator } = await createRoom(2);
+
+    creator.sendJson({ event: "move", data: { x: 4, y: 7 } });
+
+    expect(await creator.nextMessage()).toEqual({
+      event: "error",
+      data: { code: "game-not-started" },
+    });
+  });
+
+  it("refuses a move when it is not the player turn", async () => {
+    const { second } = await startGame();
+
+    second.sendJson({ event: "move", data: { x: 4, y: 1 } });
+
+    expect(await second.nextMessage()).toEqual({
+      event: "error",
+      data: { code: "not-your-turn" },
+    });
+  });
+
+  it("refuses an illegal move and keeps the game as it was", async () => {
+    const { first } = await startGame();
+
+    first.sendJson({ event: "move", data: { x: 0, y: 0 } });
+
+    expect(await first.nextMessage()).toEqual({
+      event: "error",
+      data: { code: "illegal-move" },
+    });
+  });
+
+  it("sends the new state to every player after a move", async () => {
+    const { first, second } = await startGame();
+
+    first.sendJson({ event: "move", data: { x: 4, y: 7 } });
+
+    for (const client of [first, second]) {
+      const message = await client.nextMessage();
+      expect(message.event === "roomState" && message.data.game).toMatchObject({
+        turn: 1,
+        players: [{ position: { x: 4, y: 7 } }, {}],
+      });
+    }
+  });
+
+  it("sends the new state to every player after a wall", async () => {
+    const { first, second } = await startGame();
+
+    first.sendJson({
+      event: "placeWall",
+      data: { x: 3, y: 3, direction: "horizontal" },
+    });
+
+    for (const client of [first, second]) {
+      const message = await client.nextMessage();
+      expect(message.event === "roomState" && message.data.game).toMatchObject({
+        turn: 1,
+        walls: [{ x: 3, y: 3, direction: "horizontal", owner: 0 }],
+      });
+    }
+  });
+
+  async function playUntilFirstPlayerWins(
+    first: TestClient,
+    second: TestClient,
+  ): Promise<ServerMessage> {
+    const lastRow = 8;
+    let lastMessage: ServerMessage | undefined;
+
+    for (let step = 1; step <= lastRow; step += 1) {
+      first.sendJson({ event: "move", data: { x: 4, y: lastRow - step } });
+      lastMessage = await first.nextMessage();
+      await second.nextMessage();
+      if (step < lastRow) {
+        second.sendJson({ event: "move", data: { x: 3, y: step - 1 } });
+        await first.nextMessage();
+        await second.nextMessage();
+      }
+    }
+
+    if (!lastMessage) {
+      throw new Error("No move was played");
+    }
+
+    return lastMessage;
+  }
+
+  it("plays a whole game until the first player wins", async () => {
+    const { first, second } = await startGame();
+
+    const lastMessage = await playUntilFirstPlayerWins(first, second);
+
+    expect(
+      lastMessage.event === "roomState" && lastMessage.data.game.winner,
+    ).toBe(0);
+  });
+
+  it("refuses moves after the game is over", async () => {
+    const { first, second } = await startGame();
+    await playUntilFirstPlayerWins(first, second);
+
+    second.sendJson({ event: "move", data: { x: 3, y: 8 } });
+
+    expect(await second.nextMessage()).toEqual({
+      event: "error",
+      data: { code: "game-over" },
+    });
+  });
+
+  it.each([
+    {
+      name: "text that is not JSON",
+      send: (client: TestClient) => client.sendText("hello"),
+    },
+    {
+      name: "a message with an unknown event",
+      send: (client: TestClient) => client.sendJson({ event: "fly", data: {} }),
+    },
+    {
+      name: "a room code with letters",
+      send: (client: TestClient) =>
+        client.sendJson({ event: "joinRoom", data: { roomId: "12ab56" } }),
+    },
+  ])("answers invalid-message to $name", async ({ send }) => {
+    const client = await connectClient();
+
+    send(client);
+
+    expect(await client.nextMessage()).toEqual({
+      event: "error",
+      data: { code: "invalid-message" },
+    });
+  });
+});

@@ -2,7 +2,7 @@ import { z } from "zod";
 
 import type { GameState, PlayerCount } from "../game/game.js";
 
-const MAX_ROOM_ID_LENGTH = 64;
+const ROOM_ID_PATTERN = /^\d{6}$/;
 
 const playerCountSchema = z.union([
   z.literal(2),
@@ -27,7 +27,7 @@ const clientMessageSchema = z.discriminatedUnion("event", [
   z.strictObject({
     event: z.literal("joinRoom"),
     data: z.strictObject({
-      roomId: z.string().min(1).max(MAX_ROOM_ID_LENGTH),
+      roomId: z.string().regex(ROOM_ID_PATTERN),
     }),
   }),
   z.strictObject({ event: z.literal("move"), data: positionSchema }),
@@ -41,6 +41,9 @@ export type ServerErrorCode =
   | "room-not-found"
   | "room-full"
   | "not-in-room"
+  | "already-in-room"
+  | "game-not-started"
+  | "game-over"
   | "not-your-turn"
   | "illegal-move"
   | "illegal-wall";

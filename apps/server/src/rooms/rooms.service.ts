@@ -1,12 +1,110 @@
-import { Injectable } from "@nestjs/common";
+import { Injectable, Logger } from "@nestjs/common";
+import {
+  applyMove,
+  createGame,
+  getWallError,
+  placeWall,
+  type PlayerCount,
+  type Position,
+  type Wall,
+} from "@one-way/core";
 
 import type { Room } from "./room.js";
+import { generateRoomCode } from "./room-code.js";
+import {
+  ACTION_DONE,
+  type ActionErrorCode,
+  type ActionResult,
+  type JoinRoomResult,
+  refuse,
+  type Seating,
+} from "./room-results.js";
+import { getTurnRefusal, isLegalMove } from "./turn-rules.js";
+
+const CREATOR_SEAT = 0;
 
 @Injectable()
 export class RoomsService {
+  private readonly logger = new Logger(RoomsService.name);
   private readonly rooms = new Map<string, Room>();
 
   countRooms(): number {
     return this.rooms.size;
+  }
+
+  findRoom(roomId: string): Room | undefined {
+    return this.rooms.get(roomId);
+  }
+
+  createRoom(playerCount: PlayerCount): Seating {
+    const room: Room = {
+      id: this.generateFreeRoomId(),
+      game: createGame(playerCount),
+      joinedCount: 1,
+    };
+    this.rooms.set(room.id, room);
+    this.logger.log(`Room ${room.id} created for ${playerCount} players`);
+
+    return { roomId: room.id, seat: CREATOR_SEAT };
+  }
+
+  joinRoom(roomId: string): JoinRoomResult {
+    const room = this.rooms.get(roomId);
+    if (!room) {
+      return { ok: false, code: "room-not-found" };
+    }
+    if (room.joinedCount === room.game.players.length) {
+      return { ok: false, code: "room-full" };
+    }
+
+    const seat = room.joinedCount;
+    room.joinedCount += 1;
+    this.logger.log(`Room ${room.id}: seat ${seat} taken`);
+
+    return { ok: true, roomId: room.id, seat };
+  }
+
+  makeMove(seating: Seating, target: Position): ActionResult {
+    return this.act(seating, (room) => {
+      if (!isLegalMove(room, target)) {
+        return "illegal-move";
+      }
+      room.game = applyMove(room.game, target);
+
+      return null;
+    });
+  }
+
+  placeWall(seating: Seating, wall: Wall): ActionResult {
+    return this.act(seating, (room) => {
+      if (getWallError(room.game, wall)) {
+        return "illegal-wall";
+      }
+      room.game = placeWall(room.game, wall);
+
+      return null;
+    });
+  }
+
+  private act(
+    seating: Seating,
+    perform: (room: Room) => ActionErrorCode | null,
+  ): ActionResult {
+    const room = this.rooms.get(seating.roomId);
+    if (!room) {
+      return refuse("not-in-room");
+    }
+    const refusal = getTurnRefusal(room, seating.seat) ?? perform(room);
+
+    return refusal ? refuse(refusal) : ACTION_DONE;
+  }
+
+  private generateFreeRoomId(): string {
+    let roomId = generateRoomCode();
+    while (this.rooms.has(roomId)) {
+      roomId = generateRoomCode();
+    }
+
+    return roomId;
   }
 }
