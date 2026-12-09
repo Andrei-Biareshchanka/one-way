@@ -5,13 +5,11 @@ import { parseClientMessage } from "./protocol.js";
 const VALID_MESSAGES = [
   { event: "createRoom", data: { playerCount: 2 } },
   { event: "createRoom", data: { playerCount: 4 } },
-  { event: "joinRoom", data: { roomId: "abc123" } },
+  { event: "joinRoom", data: { roomId: "048213" } },
   { event: "move", data: { x: 4, y: 7 } },
   { event: "placeWall", data: { x: 3, y: 3, direction: "horizontal" } },
   { event: "placeWall", data: { x: 0, y: 7, direction: "vertical" } },
 ];
-
-const TOO_LONG_ROOM_ID = "a".repeat(65);
 
 const INVALID_INPUTS = [
   { name: "null", input: null },
@@ -46,8 +44,20 @@ const INVALID_INPUTS = [
     input: { event: "joinRoom", data: { roomId: "" } },
   },
   {
+    name: "a room id that is too short",
+    input: { event: "joinRoom", data: { roomId: "12345" } },
+  },
+  {
     name: "a room id that is too long",
-    input: { event: "joinRoom", data: { roomId: TOO_LONG_ROOM_ID } },
+    input: { event: "joinRoom", data: { roomId: "1234567" } },
+  },
+  {
+    name: "a room id with letters",
+    input: { event: "joinRoom", data: { roomId: "12a456" } },
+  },
+  {
+    name: "a room id with a line break at the end",
+    input: { event: "joinRoom", data: { roomId: "123456\n" } },
   },
   {
     name: "a room id that is a number",
