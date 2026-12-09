@@ -1,5 +1,5 @@
-import { BOARD_SIZE, type Position } from "./board.js";
-import type { PlacedWall } from "./walls.js";
+import { BOARD_SIZE, type Position } from "../board/board.js";
+import type { PlacedWall } from "../walls/walls.js";
 
 export type PlayerCount = 2 | 4;
 export type Side = "top" | "bottom" | "left" | "right";

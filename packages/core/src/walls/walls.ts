@@ -1,4 +1,4 @@
-import type { Position } from "./board.js";
+import type { Position } from "../board/board.js";
 
 export type WallDirection = "horizontal" | "vertical";
 

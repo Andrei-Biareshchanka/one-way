@@ -1,8 +1,8 @@
 import { describe, expect, it } from "vitest";
 
 import { applyMove } from "./applyMove.js";
-import type { Position } from "./board.js";
-import { createGame, type GameState, type PlayerCount } from "./game.js";
+import type { Position } from "../board/board.js";
+import { createGame, type GameState, type PlayerCount } from "../game/game.js";
 import { getLegalMoves } from "./moves.js";
 
 function createGameAt(

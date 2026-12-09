@@ -1,6 +1,6 @@
 import { z } from "zod";
 
-import type { GameState, PlayerCount } from "./game.js";
+import type { GameState, PlayerCount } from "../game/game.js";
 
 const MAX_ROOM_ID_LENGTH = 64;
 

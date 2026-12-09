@@ -1,7 +1,7 @@
-import { BOARD_SIZE } from "./board.js";
-import type { GameState } from "./game.js";
+import { BOARD_SIZE } from "../board/board.js";
+import type { GameState } from "../game/game.js";
+import { getNextTurn } from "../moves/turn.js";
 import { hasPathToGoal } from "./path.js";
-import { getNextTurn } from "./turn.js";
 import type { Wall } from "./walls.js";
 
 export type WallError =

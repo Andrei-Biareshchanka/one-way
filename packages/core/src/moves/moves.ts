@@ -1,7 +1,18 @@
-import { isInsideBoard, isSamePosition, type Position } from "./board.js";
-import { addStep, DIRECTIONS, DOWN, LEFT, RIGHT, UP } from "./directions.js";
-import type { GameState, Player } from "./game.js";
-import { isBlocked } from "./walls.js";
+import {
+  isInsideBoard,
+  isSamePosition,
+  type Position,
+} from "../board/board.js";
+import {
+  addStep,
+  DIRECTIONS,
+  DOWN,
+  LEFT,
+  RIGHT,
+  UP,
+} from "../board/directions.js";
+import type { GameState, Player } from "../game/game.js";
+import { isBlocked } from "../walls/walls.js";
 
 function getSideDirections(direction: Position): Position[] {
   return direction.x === 0 ? [LEFT, RIGHT] : [UP, DOWN];

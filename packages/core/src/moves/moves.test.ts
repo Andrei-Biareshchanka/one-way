@@ -1,9 +1,9 @@
 import { describe, expect, it } from "vitest";
 
-import type { Position } from "./board.js";
-import { createGame, type GameState } from "./game.js";
+import type { Position } from "../board/board.js";
+import { createGame, type GameState } from "../game/game.js";
 import { getLegalMoves } from "./moves.js";
-import type { Wall } from "./walls.js";
+import type { Wall } from "../walls/walls.js";
 
 function listMoves(state: GameState): string[] {
   return getLegalMoves(state)

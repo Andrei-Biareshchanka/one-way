@@ -1,16 +1,16 @@
-export { BOARD_SIZE, isInsideBoard } from "./board.js";
-export type { Position } from "./board.js";
-export { createGame, WALLS_PER_PLAYER } from "./game.js";
-export type { GameState, Player, PlayerCount, Side } from "./game.js";
-export { getLegalMoves } from "./moves.js";
-export { applyMove } from "./applyMove.js";
-export { getWallError, placeWall } from "./placeWall.js";
-export type { WallError } from "./placeWall.js";
-export type { PlacedWall, Wall, WallDirection } from "./walls.js";
-export { parseClientMessage } from "./protocol.js";
+export { BOARD_SIZE, isInsideBoard } from "./board/board.js";
+export type { Position } from "./board/board.js";
+export { createGame, WALLS_PER_PLAYER } from "./game/game.js";
+export type { GameState, Player, PlayerCount, Side } from "./game/game.js";
+export { getLegalMoves } from "./moves/moves.js";
+export { applyMove } from "./moves/applyMove.js";
+export { getWallError, placeWall } from "./walls/placeWall.js";
+export type { WallError } from "./walls/placeWall.js";
+export type { PlacedWall, Wall, WallDirection } from "./walls/walls.js";
+export { parseClientMessage } from "./protocol/protocol.js";
 export type {
   ClientMessage,
   RoomState,
   ServerErrorCode,
   ServerMessage,
-} from "./protocol.js";
+} from "./protocol/protocol.js";
