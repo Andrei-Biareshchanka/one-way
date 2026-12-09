@@ -1,0 +1,63 @@
+import { z } from "zod";
+
+import type { GameState, PlayerCount } from "./game.js";
+
+const MAX_ROOM_ID_LENGTH = 64;
+
+const playerCountSchema = z.union([
+  z.literal(2),
+  z.literal(4),
+]) satisfies z.ZodType<PlayerCount>;
+
+const positionSchema = z.strictObject({
+  x: z.number().int(),
+  y: z.number().int(),
+});
+
+const wallSchema = z.strictObject({
+  ...positionSchema.shape,
+  direction: z.enum(["horizontal", "vertical"]),
+});
+
+const clientMessageSchema = z.discriminatedUnion("event", [
+  z.strictObject({
+    event: z.literal("createRoom"),
+    data: z.strictObject({ playerCount: playerCountSchema }),
+  }),
+  z.strictObject({
+    event: z.literal("joinRoom"),
+    data: z.strictObject({
+      roomId: z.string().min(1).max(MAX_ROOM_ID_LENGTH),
+    }),
+  }),
+  z.strictObject({ event: z.literal("move"), data: positionSchema }),
+  z.strictObject({ event: z.literal("placeWall"), data: wallSchema }),
+]);
+
+export type ClientMessage = z.infer<typeof clientMessageSchema>;
+
+export type ServerErrorCode =
+  | "invalid-message"
+  | "room-not-found"
+  | "room-full"
+  | "not-in-room"
+  | "not-your-turn"
+  | "illegal-move"
+  | "illegal-wall";
+
+export interface RoomState {
+  roomId: string;
+  seat: number;
+  joinedCount: number;
+  game: GameState;
+}
+
+export type ServerMessage =
+  | { event: "roomState"; data: RoomState }
+  | { event: "error"; data: { code: ServerErrorCode } };
+
+export function parseClientMessage(input: unknown): ClientMessage | null {
+  const result = clientMessageSchema.safeParse(input);
+
+  return result.success ? result.data : null;
+}
