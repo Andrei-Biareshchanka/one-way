@@ -263,6 +263,55 @@ describe("GameGateway", () => {
     });
   });
 
+  describe("seat statuses", () => {
+    function seatsOf(message: ServerMessage): unknown {
+      return message.event === "roomState" ? message.data.seats : message;
+    }
+
+    it("shows the creator as online and the other seat as empty", async () => {
+      const client = await connectClient();
+
+      client.sendJson({ event: "createRoom", data: { playerCount: 2 } });
+
+      expect(seatsOf(await client.nextMessage())).toEqual(["online", "empty"]);
+    });
+
+    it("shows everyone online after the second player joins", async () => {
+      const { creator, roomId } = await createRoom(2);
+      const guest = await connectClient();
+
+      guest.sendJson({ event: "joinRoom", data: { roomId } });
+
+      expect(seatsOf(await guest.nextMessage())).toEqual(["online", "online"]);
+      expect(seatsOf(await creator.nextMessage())).toEqual([
+        "online",
+        "online",
+      ]);
+    });
+
+    it("shows a player who left as offline to the others", async () => {
+      const { first, second } = await startGame();
+
+      second.close();
+
+      expect(seatsOf(await first.nextMessage())).toEqual(["online", "offline"]);
+    });
+
+    it("lists every seat in a room for four players", async () => {
+      const { creator, roomId } = await createRoom(4);
+      const guest = await connectClient();
+      guest.sendJson({ event: "joinRoom", data: { roomId } });
+      await guest.nextMessage();
+
+      expect(seatsOf(await creator.nextMessage())).toEqual([
+        "online",
+        "online",
+        "empty",
+        "empty",
+      ]);
+    });
+  });
+
   it.each([
     {
       name: "text that is not JSON",

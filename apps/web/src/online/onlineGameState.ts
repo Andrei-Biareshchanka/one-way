@@ -2,6 +2,7 @@ import type {
   ClientMessage,
   PlayerCount,
   RoomState,
+  SeatStatus,
   ServerErrorCode,
   ServerMessage,
 } from "@one-way/core";
@@ -72,6 +73,18 @@ function reduceServerMessage(
   }
 
   return { status: "failed", reason: message.data.code };
+}
+
+export function getWaitingHeadline(seats: SeatStatus[]): string {
+  const missing = seats.filter((status) => status === "empty").length;
+  if (missing === 1 && seats.length === 2) {
+    return "Waiting for your opponent…";
+  }
+  if (missing === 1) {
+    return "Waiting for 1 more player…";
+  }
+
+  return `Waiting for ${missing} more players…`;
 }
 
 export function toPlayerCount(playerTotal: number): PlayerCount {

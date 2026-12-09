@@ -10,6 +10,7 @@ import type { RawData, WebSocket } from "ws";
 import type { ActionResult, Seating } from "../rooms/room-results.js";
 import { RoomsService } from "../rooms/rooms.service.js";
 import { SeatRegistry } from "./seat-registry.js";
+import { getSeatStatuses } from "./seat-statuses.js";
 import { errorMessage, parseIncoming, roomStateMessage, send } from "./wire.js";
 
 export const GAME_SOCKET_PATH = "/ws";
@@ -27,8 +28,11 @@ export class GameGateway implements OnGatewayConnection, OnGatewayDisconnect {
   }
 
   handleDisconnect(client: WebSocket): void {
-    this.seats.release(client);
+    const seating = this.seats.release(client);
     this.logger.log("Client disconnected");
+    if (seating) {
+      this.broadcastRoomState(seating.roomId);
+    }
   }
 
   private handleRawMessage(client: WebSocket, data: RawData): void {
@@ -112,8 +116,13 @@ export class GameGateway implements OnGatewayConnection, OnGatewayDisconnect {
     if (!room) {
       return;
     }
-    for (const { client, seat } of this.seats.clientsInRoom(roomId)) {
-      send(client, roomStateMessage(room, seat));
+    const clients = this.seats.clientsInRoom(roomId);
+    const seatStatuses = getSeatStatuses(
+      room,
+      new Set(clients.map(({ seat }) => seat)),
+    );
+    for (const { client, seat } of clients) {
+      send(client, roomStateMessage(room, seat, seatStatuses));
     }
   }
 }

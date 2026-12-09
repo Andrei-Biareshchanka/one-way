@@ -10,6 +10,7 @@ function isRoomStateData(data: unknown): boolean {
     typeof data.roomId === "string" &&
     typeof data.seat === "number" &&
     typeof data.joinedCount === "number" &&
+    Array.isArray(data.seats) &&
     isRecord(data.game) &&
     Array.isArray(data.game.players)
   );

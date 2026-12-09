@@ -52,6 +52,7 @@ export function OnlineGame({ entryMessage }: OnlineGameProps) {
       <GameScreen
         game={room.game}
         playerCount={toPlayerCount(room.game.players.length)}
+        seatStatuses={room.seats}
         canAct={isMyTurn(room)}
         onMove={move}
         onBuildWall={buildWall}

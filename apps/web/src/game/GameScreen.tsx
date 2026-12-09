@@ -2,6 +2,7 @@ import {
   getLegalMoves,
   type GameState,
   type PlayerCount,
+  type SeatStatus,
   type Position,
   type Wall,
 } from "@one-way/core";
@@ -24,6 +25,7 @@ interface GameScreenProps {
   onMove: (target: Position) => void;
   onBuildWall: (wall: Wall) => void;
   footer: ReactNode;
+  seatStatuses?: SeatStatus[];
 }
 
 export function GameScreen({
@@ -33,6 +35,7 @@ export function GameScreen({
   onMove,
   onBuildWall,
   footer,
+  seatStatuses,
 }: GameScreenProps) {
   const { canBuild, preview, showPreview, hidePreview } = useWallPreview(game);
 
@@ -48,6 +51,7 @@ export function GameScreen({
         turn={game.turn}
         winner={game.winner}
         playerCount={playerCount}
+        seatStatuses={seatStatuses}
       />
       <Board
         players={game.players}

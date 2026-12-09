@@ -5,6 +5,7 @@ import {
   createRoomMessage,
   INITIAL_ONLINE_STATE,
   isMyTurn,
+  getWaitingHeadline,
   isWaitingForPlayers,
   joinRoomMessage,
   onlineGameReducer,
@@ -17,6 +18,7 @@ function makeRoom(overrides: Partial<RoomState> = {}): RoomState {
     roomId: "123456",
     seat: 0,
     joinedCount: 2,
+    seats: ["online", "online"],
     game: createGame(2),
     ...overrides,
   };
@@ -163,5 +165,28 @@ describe("toPlayerCount", () => {
   it("gives 4 for four players and 2 otherwise", () => {
     expect(toPlayerCount(4)).toBe(4);
     expect(toPlayerCount(2)).toBe(2);
+  });
+});
+
+describe("getWaitingHeadline", () => {
+  it("asks for the opponent in a game for two", () => {
+    expect(getWaitingHeadline(["online", "empty"])).toBe(
+      "Waiting for your opponent…",
+    );
+  });
+
+  it("counts the missing players in a game for four", () => {
+    expect(getWaitingHeadline(["online", "empty", "empty", "empty"])).toBe(
+      "Waiting for 3 more players…",
+    );
+    expect(getWaitingHeadline(["online", "online", "online", "empty"])).toBe(
+      "Waiting for 1 more player…",
+    );
+  });
+
+  it("does not count a player who left as missing", () => {
+    expect(getWaitingHeadline(["online", "offline", "empty", "empty"])).toBe(
+      "Waiting for 2 more players…",
+    );
   });
 });

@@ -48,10 +48,13 @@ export type ServerErrorCode =
   | "illegal-move"
   | "illegal-wall";
 
+export type SeatStatus = "empty" | "online" | "offline";
+
 export interface RoomState {
   roomId: string;
   seat: number;
   joinedCount: number;
+  seats: SeatStatus[];
   game: GameState;
 }
 

@@ -12,7 +12,7 @@ const PLAYER_STYLES = [
     strokeClass: "stroke-player-2",
   },
   {
-    name: "Green",
+    name: "Purple",
     fillClass: "fill-player-3",
     textClass: "text-player-3",
     strokeClass: "stroke-player-3",
