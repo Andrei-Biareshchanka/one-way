@@ -2,7 +2,7 @@ import { z } from "zod";
 
 import type { GameState, PlayerCount } from "../game/game.js";
 
-const ROOM_ID_PATTERN = /^\d{6}$/;
+export const ROOM_ID_PATTERN = /^\d{6}$/;
 
 const playerCountSchema = z.union([
   z.literal(2),

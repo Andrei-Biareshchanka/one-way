@@ -9,7 +9,8 @@ import {
   joinRoomMessage,
   onlineGameReducer,
   type OnlineGameState,
-} from "./onlineGame";
+  toPlayerCount,
+} from "./onlineGameState";
 
 function makeRoom(overrides: Partial<RoomState> = {}): RoomState {
   return {
@@ -50,6 +51,12 @@ describe("messages that open a room", () => {
 describe("onlineGameReducer", () => {
   it("starts in the connecting state", () => {
     expect(INITIAL_ONLINE_STATE).toEqual({ status: "connecting" });
+  });
+
+  it("goes back to connecting on reset", () => {
+    expect(onlineGameReducer(IN_ROOM, { type: "reset" })).toEqual(
+      INITIAL_ONLINE_STATE,
+    );
   });
 
   it("enters the room when the server sends its state", () => {
@@ -149,5 +156,12 @@ describe("isMyTurn", () => {
     const game = { ...createGame(2), winner: 0 };
 
     expect(isMyTurn(makeRoom({ seat: 0, game }))).toBe(false);
+  });
+});
+
+describe("toPlayerCount", () => {
+  it("gives 4 for four players and 2 otherwise", () => {
+    expect(toPlayerCount(4)).toBe(4);
+    expect(toPlayerCount(2)).toBe(2);
   });
 });

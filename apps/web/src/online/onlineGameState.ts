@@ -21,7 +21,8 @@ export type OnlineGameState =
 
 export type OnlineGameAction =
   | { type: "serverMessage"; message: ServerMessage }
-  | { type: "connectionClosed" };
+  | { type: "connectionClosed" }
+  | { type: "reset" };
 
 export const INITIAL_ONLINE_STATE: OnlineGameState = { status: "connecting" };
 
@@ -37,6 +38,9 @@ export function onlineGameReducer(
   state: OnlineGameState,
   action: OnlineGameAction,
 ): OnlineGameState {
+  if (action.type === "reset") {
+    return INITIAL_ONLINE_STATE;
+  }
   if (action.type === "connectionClosed") {
     return reduceConnectionClosed(state);
   }
@@ -68,6 +72,10 @@ function reduceServerMessage(
   }
 
   return { status: "failed", reason: message.data.code };
+}
+
+export function toPlayerCount(playerTotal: number): PlayerCount {
+  return playerTotal === 4 ? 4 : 2;
 }
 
 export function isWaitingForPlayers(room: RoomState): boolean {

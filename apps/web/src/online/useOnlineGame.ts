@@ -10,7 +10,7 @@ import {
   type EntryMessage,
   INITIAL_ONLINE_STATE,
   onlineGameReducer,
-} from "./onlineGame";
+} from "./onlineGameState";
 
 export function useOnlineGame(entryMessage: EntryMessage) {
   const [state, dispatch] = useReducer(onlineGameReducer, INITIAL_ONLINE_STATE);
@@ -31,6 +31,7 @@ export function useOnlineGame(entryMessage: EntryMessage) {
       clearTimeout(timer);
       connectionRef.current?.close();
       connectionRef.current = null;
+      dispatch({ type: "reset" });
     };
   }, [openingMessage]);
 
