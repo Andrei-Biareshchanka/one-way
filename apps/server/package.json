@@ -1,0 +1,32 @@
+{
+  "name": "@one-way/server",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "tsc -p tsconfig.build.json",
+    "typecheck": "tsc -p tsconfig.json",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "start": "node dist/main.js",
+    "dev": "pnpm build && concurrently -k \"tsc -p tsconfig.build.json --watch --preserveWatchOutput\" \"node --watch dist/main.js\""
+  },
+  "dependencies": {
+    "@nestjs/common": "^12.6.3",
+    "@nestjs/core": "^12.6.3",
+    "@nestjs/platform-express": "^12.6.3",
+    "@nestjs/platform-ws": "^12.6.3",
+    "@nestjs/websockets": "^12.6.3",
+    "@one-way/core": "workspace:*",
+    "reflect-metadata": "^0.2.2",
+    "rxjs": "^7.8.2",
+    "ws": "^8.23.1"
+  },
+  "devDependencies": {
+    "@nestjs/testing": "^12.6.3",
+    "@types/node": "^22.20.7",
+    "@types/ws": "^8.18.2",
+    "concurrently": "^10.1.0",
+    "vitest": "^5.1.2"
+  }
+}
