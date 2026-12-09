@@ -4,27 +4,20 @@ import {
   type OnGatewayDisconnect,
   WebSocketGateway,
 } from "@nestjs/websockets";
-import {
-  type ClientMessage,
-  type PlayerCount,
-  type ServerMessage,
-  parseClientMessage,
-} from "@one-way/core";
-import { type RawData, WebSocket } from "ws";
+import type { ClientMessage, PlayerCount } from "@one-way/core";
+import type { RawData, WebSocket } from "ws";
 
-import {
-  type ActionResult,
-  RoomsService,
-  type Seating,
-} from "../rooms/rooms.service.js";
-import { errorMessage, roomStateMessage } from "./messages.js";
+import type { ActionResult, Seating } from "../rooms/room-results.js";
+import { RoomsService } from "../rooms/rooms.service.js";
+import { SeatRegistry } from "./seat-registry.js";
+import { errorMessage, parseIncoming, roomStateMessage, send } from "./wire.js";
 
 export const GAME_SOCKET_PATH = "/ws";
 
 @WebSocketGateway({ path: GAME_SOCKET_PATH })
 export class GameGateway implements OnGatewayConnection, OnGatewayDisconnect {
   private readonly logger = new Logger(GameGateway.name);
-  private readonly seatings = new Map<WebSocket, Seating>();
+  private readonly seats = new SeatRegistry();
 
   constructor(@Inject(RoomsService) private readonly rooms: RoomsService) {}
 
@@ -34,12 +27,12 @@ export class GameGateway implements OnGatewayConnection, OnGatewayDisconnect {
   }
 
   handleDisconnect(client: WebSocket): void {
-    this.seatings.delete(client);
+    this.seats.release(client);
     this.logger.log("Client disconnected");
   }
 
   private handleRawMessage(client: WebSocket, data: RawData): void {
-    const message = parseClientMessage(parseJson(data.toString()));
+    const message = parseIncoming(data);
     if (!message) {
       this.logger.warn("Rejected a message that does not match the protocol");
       send(client, errorMessage("invalid-message"));
@@ -88,7 +81,7 @@ export class GameGateway implements OnGatewayConnection, OnGatewayDisconnect {
     client: WebSocket,
     perform: (seating: Seating) => ActionResult,
   ): void {
-    const seating = this.seatings.get(client);
+    const seating = this.seats.find(client);
     if (!seating) {
       send(client, errorMessage("not-in-room"));
       return;
@@ -102,7 +95,7 @@ export class GameGateway implements OnGatewayConnection, OnGatewayDisconnect {
   }
 
   private rejectIfSeated(client: WebSocket): boolean {
-    if (!this.seatings.has(client)) {
+    if (!this.seats.find(client)) {
       return false;
     }
     send(client, errorMessage("already-in-room"));
@@ -110,7 +103,7 @@ export class GameGateway implements OnGatewayConnection, OnGatewayDisconnect {
   }
 
   private takeSeat(client: WebSocket, seating: Seating): void {
-    this.seatings.set(client, seating);
+    this.seats.seat(client, seating);
     this.broadcastRoomState(seating.roomId);
   }
 
@@ -119,24 +112,8 @@ export class GameGateway implements OnGatewayConnection, OnGatewayDisconnect {
     if (!room) {
       return;
     }
-    for (const [client, seating] of this.seatings) {
-      if (seating.roomId === roomId) {
-        send(client, roomStateMessage(room, seating.seat));
-      }
+    for (const { client, seat } of this.seats.clientsInRoom(roomId)) {
+      send(client, roomStateMessage(room, seat));
     }
-  }
-}
-
-function parseJson(text: string): unknown {
-  try {
-    return JSON.parse(text);
-  } catch {
-    return null;
-  }
-}
-
-function send(client: WebSocket, message: ServerMessage): void {
-  if (client.readyState === WebSocket.OPEN) {
-    client.send(JSON.stringify(message));
   }
 }

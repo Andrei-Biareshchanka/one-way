@@ -1,49 +1,27 @@
-import { randomInt } from "node:crypto";
-
 import { Injectable, Logger } from "@nestjs/common";
 import {
   applyMove,
   createGame,
-  getLegalMoves,
   getWallError,
   placeWall,
   type PlayerCount,
   type Position,
-  type ServerErrorCode,
   type Wall,
 } from "@one-way/core";
 
 import type { Room } from "./room.js";
+import { generateRoomCode } from "./room-code.js";
+import {
+  ACTION_DONE,
+  type ActionErrorCode,
+  type ActionResult,
+  type JoinRoomResult,
+  refuse,
+  type Seating,
+} from "./room-results.js";
+import { getTurnRefusal, isLegalMove } from "./turn-rules.js";
 
-const ROOM_CODE_LENGTH = 6;
-const ROOM_CODE_LIMIT = 10 ** ROOM_CODE_LENGTH;
 const CREATOR_SEAT = 0;
-
-export interface Seating {
-  roomId: string;
-  seat: number;
-}
-
-export type JoinRoomResult =
-  | ({ ok: true } & Seating)
-  | {
-      ok: false;
-      code: Extract<ServerErrorCode, "room-not-found" | "room-full">;
-    };
-
-type ActionErrorCode = Extract<
-  ServerErrorCode,
-  | "not-in-room"
-  | "game-not-started"
-  | "game-over"
-  | "not-your-turn"
-  | "illegal-move"
-  | "illegal-wall"
->;
-
-export type ActionResult = { ok: true } | { ok: false; code: ActionErrorCode };
-
-const ACTION_DONE: ActionResult = { ok: true };
 
 @Injectable()
 export class RoomsService {
@@ -129,30 +107,4 @@ export class RoomsService {
 
     return roomId;
   }
-}
-
-function refuse(code: ActionErrorCode): ActionResult {
-  return { ok: false, code };
-}
-
-function getTurnRefusal(room: Room, seat: number): ActionErrorCode | null {
-  if (room.joinedCount < room.game.players.length) {
-    return "game-not-started";
-  }
-
-  if (room.game.winner !== null) {
-    return "game-over";
-  }
-
-  return room.game.turn === seat ? null : "not-your-turn";
-}
-
-function isLegalMove(room: Room, target: Position): boolean {
-  return getLegalMoves(room.game).some(
-    ({ x, y }) => x === target.x && y === target.y,
-  );
-}
-
-function generateRoomCode(): string {
-  return String(randomInt(ROOM_CODE_LIMIT)).padStart(ROOM_CODE_LENGTH, "0");
 }
