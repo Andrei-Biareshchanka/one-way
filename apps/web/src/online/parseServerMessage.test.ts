@@ -9,6 +9,7 @@ const ROOM_STATE = {
     roomId: "123456",
     seat: 0,
     joinedCount: 1,
+    seats: ["online", "empty"],
     game: createGame(2),
   },
 };
@@ -30,6 +31,11 @@ describe("parseServerMessage", () => {
     { name: "JSON null", input: "null" },
     { name: "an unknown event", input: '{"event":"fly","data":{}}' },
     { name: "an error without a code", input: '{"event":"error","data":{}}' },
+    {
+      name: "a room state without seat statuses",
+      input:
+        '{"event":"roomState","data":{"roomId":"1","seat":0,"joinedCount":1,"game":{"players":[]}}}',
+    },
     {
       name: "a room state without a game",
       input:

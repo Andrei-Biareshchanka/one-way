@@ -11,6 +11,7 @@ export { parseClientMessage, ROOM_ID_PATTERN } from "./protocol/protocol.js";
 export type {
   ClientMessage,
   RoomState,
+  SeatStatus,
   ServerErrorCode,
   ServerMessage,
 } from "./protocol/protocol.js";

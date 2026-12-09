@@ -1,6 +1,7 @@
 import {
   type ClientMessage,
   parseClientMessage,
+  type SeatStatus,
   type ServerErrorCode,
   type ServerMessage,
 } from "@one-way/core";
@@ -22,13 +23,18 @@ export function send(client: WebSocket, message: ServerMessage): void {
   }
 }
 
-export function roomStateMessage(room: Room, seat: number): ServerMessage {
+export function roomStateMessage(
+  room: Room,
+  seat: number,
+  seats: SeatStatus[],
+): ServerMessage {
   return {
     event: "roomState",
     data: {
       roomId: room.id,
       seat,
       joinedCount: room.joinedCount,
+      seats,
       game: room.game,
     },
   };

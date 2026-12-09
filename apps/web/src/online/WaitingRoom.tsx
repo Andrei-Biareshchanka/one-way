@@ -4,6 +4,9 @@ import { useState } from "react";
 
 import { BUTTON_CLASS } from "@/shared/buttonClass";
 
+import { getWaitingHeadline } from "./onlineGameState";
+import { SeatList } from "./SeatList";
+
 interface WaitingRoomProps {
   room: RoomState;
 }
@@ -27,9 +30,10 @@ export function WaitingRoom({ room }: WaitingRoomProps) {
     >
       <p className="text-sm text-slate-600">Room code</p>
       <p className="text-5xl font-semibold tracking-widest">{room.roomId}</p>
-      <p aria-live="polite">
-        {room.joinedCount} of {room.game.players.length} players joined
+      <p aria-live="polite" className="font-medium">
+        {getWaitingHeadline(room.seats)}
       </p>
+      <SeatList room={room} />
       <p className="text-sm text-slate-600">
         Share the code or the link. The game starts when everyone has joined.
       </p>

@@ -22,13 +22,15 @@ export class SeatRegistry {
     this.clientsByRoom.set(seating.roomId, clients);
   }
 
-  release(client: WebSocket): void {
+  release(client: WebSocket): Seating | undefined {
     const seating = this.seatingByClient.get(client);
     if (!seating) {
-      return;
+      return undefined;
     }
     this.seatingByClient.delete(client);
     this.clientsByRoom.get(seating.roomId)?.delete(client);
+
+    return seating;
   }
 
   clientsInRoom(roomId: string): SeatedClient[] {

@@ -2,6 +2,7 @@ import {
   WALLS_PER_PLAYER,
   type GameState,
   type PlayerCount,
+  type SeatStatus,
 } from "@one-way/core";
 
 import { getPlayerStyle } from "@/board/playerStyles";
@@ -13,6 +14,7 @@ interface PlayerBarProps extends Pick<
   "players" | "turn" | "winner"
 > {
   playerCount: PlayerCount;
+  seatStatuses?: SeatStatus[];
 }
 
 export function PlayerBar({
@@ -20,6 +22,7 @@ export function PlayerBar({
   turn,
   winner,
   playerCount,
+  seatStatuses,
 }: PlayerBarProps) {
   const activePlayer = winner ?? turn;
   const hasWinner = winner !== null;
@@ -42,6 +45,7 @@ export function PlayerBar({
             wallsTotal={WALLS_PER_PLAYER[playerCount]}
             isActive={index === activePlayer}
             isWinner={index === winner}
+            presence={seatStatuses?.[index]}
           />
         ))}
       </ul>
