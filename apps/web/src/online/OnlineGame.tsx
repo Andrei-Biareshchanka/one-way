@@ -1,0 +1,70 @@
+"use client";
+
+import Link from "next/link";
+
+import { getPlayerStyle } from "@/board/playerStyles";
+import { GameScreen } from "@/game/GameScreen";
+import { LeaveGamePopover } from "@/game/LeaveGamePopover";
+import { BUTTON_CLASS } from "@/shared/buttonClass";
+
+import { getFailureMessage } from "./failureMessage";
+import {
+  type EntryMessage,
+  isMyTurn,
+  isWaitingForPlayers,
+  toPlayerCount,
+} from "./onlineGameState";
+import { useOnlineGame } from "./useOnlineGame";
+import { WaitingRoom } from "./WaitingRoom";
+
+interface OnlineGameProps {
+  entryMessage: EntryMessage;
+}
+
+export function OnlineGame({ entryMessage }: OnlineGameProps) {
+  const { state, move, buildWall } = useOnlineGame(entryMessage);
+
+  if (state.status === "connecting") {
+    return <p aria-live="polite">Connecting…</p>;
+  }
+  if (state.status === "failed") {
+    return (
+      <>
+        <p role="alert">{getFailureMessage(state.reason)}</p>
+        <Link href="/" className={BUTTON_CLASS}>
+          ← Menu
+        </Link>
+      </>
+    );
+  }
+
+  const { room } = state;
+  if (isWaitingForPlayers(room)) {
+    return <WaitingRoom room={room} />;
+  }
+  const myStyle = getPlayerStyle(room.seat);
+
+  return (
+    <>
+      <p className={`font-semibold ${myStyle.textClass}`}>
+        You are {myStyle.name}
+      </p>
+      <GameScreen
+        game={room.game}
+        playerCount={toPlayerCount(room.game.players.length)}
+        canAct={isMyTurn(room)}
+        onMove={move}
+        onBuildWall={buildWall}
+        footer={
+          room.game.winner === null ? (
+            <LeaveGamePopover />
+          ) : (
+            <Link href="/" className={BUTTON_CLASS}>
+              Menu
+            </Link>
+          )
+        }
+      />
+    </>
+  );
+}

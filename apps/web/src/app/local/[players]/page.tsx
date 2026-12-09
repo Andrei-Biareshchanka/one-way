@@ -1,10 +1,8 @@
-import type { PlayerCount } from "@one-way/core";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
 
 import { LocalGame } from "@/game/LocalGame";
-
-const PLAYER_COUNTS: Partial<Record<string, PlayerCount>> = { "2": 2, "4": 4 };
+import { PLAYER_COUNTS } from "@/shared/playerCounts";
 
 export function generateStaticParams() {
   return Object.keys(PLAYER_COUNTS).map((players) => ({ players }));
