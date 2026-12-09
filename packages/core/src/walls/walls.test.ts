@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import type { Position } from "./board.js";
+import type { Position } from "../board/board.js";
 import { isBlocked, type Wall } from "./walls.js";
 
 interface Passage {

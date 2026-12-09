@@ -1,5 +1,5 @@
 import { BOARD_SIZE, type Position } from "./board.js";
-import type { Side } from "./game.js";
+import type { Side } from "../game/game.js";
 
 const LAST = BOARD_SIZE - 1;
 

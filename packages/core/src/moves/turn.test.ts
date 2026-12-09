@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import { applyMove } from "./applyMove.js";
-import { createGame, type GameState } from "./game.js";
+import { createGame, type GameState } from "../game/game.js";
 
 const POSITIONS = [
   { x: 4, y: 8 },

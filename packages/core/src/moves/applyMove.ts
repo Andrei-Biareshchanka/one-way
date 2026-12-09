@@ -1,6 +1,6 @@
-import { isSamePosition, type Position } from "./board.js";
-import type { GameState } from "./game.js";
-import { isOnSide } from "./goal.js";
+import { isSamePosition, type Position } from "../board/board.js";
+import { isOnSide } from "../board/goal.js";
+import type { GameState } from "../game/game.js";
 import { getLegalMoves } from "./moves.js";
 import { getNextTurn } from "./turn.js";
 

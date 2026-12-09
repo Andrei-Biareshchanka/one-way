@@ -1,4 +1,4 @@
-import type { GameState } from "./game.js";
+import type { GameState } from "../game/game.js";
 import { getLegalMoves } from "./moves.js";
 
 function canAct(state: GameState, turn: number): boolean {

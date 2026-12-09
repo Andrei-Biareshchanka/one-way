@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { createGame, type GameState } from "./game.js";
+import { createGame, type GameState } from "../game/game.js";
 import { getWallError, placeWall } from "./placeWall.js";
 import type { Wall } from "./walls.js";
 
