@@ -1,7 +1,6 @@
 import {
   applyMove,
   createGame,
-  getLegalMoves,
   getWallError,
   placeWall,
   type PlayerCount,
@@ -26,7 +25,6 @@ export function useLocalGame(playerCount: PlayerCount) {
 
   return {
     game,
-    legalMoves: getLegalMoves(game),
     move,
     buildWall,
     restart,
