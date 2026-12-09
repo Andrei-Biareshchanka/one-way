@@ -12,7 +12,11 @@ import {
 } from "@one-way/core";
 import { type RawData, WebSocket } from "ws";
 
-import { RoomsService, type Seating } from "../rooms/rooms.service.js";
+import {
+  type ActionResult,
+  RoomsService,
+  type Seating,
+} from "../rooms/rooms.service.js";
 import { errorMessage, roomStateMessage } from "./messages.js";
 
 export const GAME_SOCKET_PATH = "/ws";
@@ -45,11 +49,19 @@ export class GameGateway implements OnGatewayConnection, OnGatewayDisconnect {
   }
 
   private handleMessage(client: WebSocket, message: ClientMessage): void {
-    if (message.event === "createRoom") {
-      this.handleCreateRoom(client, message.data.playerCount);
-    }
-    if (message.event === "joinRoom") {
-      this.handleJoinRoom(client, message.data.roomId);
+    switch (message.event) {
+      case "createRoom":
+        return this.handleCreateRoom(client, message.data.playerCount);
+      case "joinRoom":
+        return this.handleJoinRoom(client, message.data.roomId);
+      case "move":
+        return this.handleAction(client, (seating) =>
+          this.rooms.makeMove(seating, message.data),
+        );
+      case "placeWall":
+        return this.handleAction(client, (seating) =>
+          this.rooms.placeWall(seating, message.data),
+        );
     }
   }
 
@@ -70,6 +82,23 @@ export class GameGateway implements OnGatewayConnection, OnGatewayDisconnect {
       return;
     }
     this.takeSeat(client, { roomId: result.roomId, seat: result.seat });
+  }
+
+  private handleAction(
+    client: WebSocket,
+    perform: (seating: Seating) => ActionResult,
+  ): void {
+    const seating = this.seatings.get(client);
+    if (!seating) {
+      send(client, errorMessage("not-in-room"));
+      return;
+    }
+    const result = perform(seating);
+    if (!result.ok) {
+      send(client, errorMessage(result.code));
+      return;
+    }
+    this.broadcastRoomState(seating.roomId);
   }
 
   private rejectIfSeated(client: WebSocket): boolean {

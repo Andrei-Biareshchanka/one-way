@@ -42,6 +42,8 @@ export type ServerErrorCode =
   | "room-full"
   | "not-in-room"
   | "already-in-room"
+  | "game-not-started"
+  | "game-over"
   | "not-your-turn"
   | "illegal-move"
   | "illegal-wall";

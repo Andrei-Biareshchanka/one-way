@@ -89,6 +89,95 @@ describe("RoomsService", () => {
     });
   });
 
+  describe("playing", () => {
+    function startGame(): { service: RoomsService; roomId: string } {
+      const service = new RoomsService();
+      const { roomId } = service.createRoom(2);
+      service.joinRoom(roomId);
+
+      return { service, roomId };
+    }
+
+    it("refuses actions until every player has joined", () => {
+      const service = new RoomsService();
+      const { roomId } = service.createRoom(2);
+      const seating = { roomId, seat: 0 };
+
+      expect(service.makeMove(seating, { x: 4, y: 7 })).toEqual({
+        ok: false,
+        code: "game-not-started",
+      });
+      expect(
+        service.placeWall(seating, { x: 0, y: 0, direction: "horizontal" }),
+      ).toEqual({ ok: false, code: "game-not-started" });
+    });
+
+    it("refuses a player who is not on turn", () => {
+      const { service, roomId } = startGame();
+
+      expect(service.makeMove({ roomId, seat: 1 }, { x: 4, y: 1 })).toEqual({
+        ok: false,
+        code: "not-your-turn",
+      });
+    });
+
+    it("refuses an unknown room", () => {
+      expect(
+        new RoomsService().makeMove(
+          { roomId: "000000", seat: 0 },
+          { x: 4, y: 7 },
+        ),
+      ).toEqual({ ok: false, code: "not-in-room" });
+    });
+
+    it("applies a legal move and passes the turn", () => {
+      const { service, roomId } = startGame();
+
+      const result = service.makeMove({ roomId, seat: 0 }, { x: 4, y: 7 });
+
+      expect(result).toEqual({ ok: true });
+      const { game } = service.findRoom(roomId)!;
+      expect(game.players[0]?.position).toEqual({ x: 4, y: 7 });
+      expect(game.turn).toBe(1);
+    });
+
+    it("keeps the game as it was after an illegal move", () => {
+      const { service, roomId } = startGame();
+      const before = service.findRoom(roomId)!.game;
+
+      const result = service.makeMove({ roomId, seat: 0 }, { x: 0, y: 0 });
+
+      expect(result).toEqual({ ok: false, code: "illegal-move" });
+      expect(service.findRoom(roomId)!.game).toBe(before);
+    });
+
+    it("places a wall and passes the turn", () => {
+      const { service, roomId } = startGame();
+
+      const result = service.placeWall(
+        { roomId, seat: 0 },
+        { x: 3, y: 3, direction: "horizontal" },
+      );
+
+      expect(result).toEqual({ ok: true });
+      const { game } = service.findRoom(roomId)!;
+      expect(game.walls).toHaveLength(1);
+      expect(game.players[0]?.wallsLeft).toBe(9);
+      expect(game.turn).toBe(1);
+    });
+
+    it("refuses a wall outside the board", () => {
+      const { service, roomId } = startGame();
+
+      const result = service.placeWall(
+        { roomId, seat: 0 },
+        { x: 8, y: 8, direction: "vertical" },
+      );
+
+      expect(result).toEqual({ ok: false, code: "illegal-wall" });
+    });
+  });
+
   describe("findRoom", () => {
     it("returns nothing for an unknown room", () => {
       expect(new RoomsService().findRoom("000000")).toBeUndefined();
