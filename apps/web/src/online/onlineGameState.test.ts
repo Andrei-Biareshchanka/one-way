@@ -17,6 +17,7 @@ function makeRoom(overrides: Partial<RoomState> = {}): RoomState {
   return {
     roomId: "123456",
     seat: 0,
+    playerToken: "token-0",
     joinedCount: 2,
     seats: ["online", "online"],
     game: createGame(2),

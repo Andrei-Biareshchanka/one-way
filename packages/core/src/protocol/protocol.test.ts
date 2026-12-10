@@ -6,6 +6,13 @@ const VALID_MESSAGES = [
   { event: "createRoom", data: { playerCount: 2 } },
   { event: "createRoom", data: { playerCount: 4 } },
   { event: "joinRoom", data: { roomId: "048213" } },
+  {
+    event: "rejoinRoom",
+    data: {
+      roomId: "048213",
+      playerToken: "3f2b8c1e-5a47-4d0e-9c1a-7b6d2e4f8a10",
+    },
+  },
   { event: "move", data: { x: 4, y: 7 } },
   { event: "placeWall", data: { x: 3, y: 3, direction: "horizontal" } },
   { event: "placeWall", data: { x: 0, y: 7, direction: "vertical" } },
@@ -38,6 +45,21 @@ const INVALID_INPUTS = [
   {
     name: "a player count as text",
     input: { event: "createRoom", data: { playerCount: "2" } },
+  },
+  {
+    name: "a rejoin without a token",
+    input: { event: "rejoinRoom", data: { roomId: "048213" } },
+  },
+  {
+    name: "a rejoin with an empty token",
+    input: { event: "rejoinRoom", data: { roomId: "048213", playerToken: "" } },
+  },
+  {
+    name: "a rejoin with a token that is too long",
+    input: {
+      event: "rejoinRoom",
+      data: { roomId: "048213", playerToken: "a".repeat(65) },
+    },
   },
   {
     name: "an empty room id",

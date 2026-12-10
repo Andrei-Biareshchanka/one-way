@@ -263,11 +263,121 @@ describe("GameGateway", () => {
     });
   });
 
-  describe("seat statuses", () => {
-    function seatsOf(message: ServerMessage): unknown {
-      return message.event === "roomState" ? message.data.seats : message;
+  function seatsOf(message: ServerMessage): unknown {
+    return message.event === "roomState" ? message.data.seats : message;
+  }
+
+  describe("rejoining", () => {
+    function playerTokenOf(message: ServerMessage): string {
+      if (message.event !== "roomState") {
+        throw new Error(`Expected roomState, got ${message.event}`);
+      }
+
+      return message.data.playerToken;
     }
 
+    async function joinAsGuest(roomId: string) {
+      const guest = await connectClient();
+      guest.sendJson({ event: "joinRoom", data: { roomId } });
+      const playerToken = playerTokenOf(await guest.nextMessage());
+
+      return { guest, playerToken };
+    }
+
+    it("sends every player a different token", async () => {
+      const { creator, roomId } = await createRoom(2);
+      const { playerToken } = await joinAsGuest(roomId);
+
+      expect(playerToken).not.toBe(playerTokenOf(await creator.nextMessage()));
+    });
+
+    it("gives the old seat back and shows the player online again", async () => {
+      const { creator, roomId } = await createRoom(2);
+      const { guest, playerToken } = await joinAsGuest(roomId);
+      await creator.nextMessage();
+      guest.close();
+      await creator.nextMessage();
+      const returning = await connectClient();
+
+      returning.sendJson({
+        event: "rejoinRoom",
+        data: { roomId, playerToken },
+      });
+
+      const message = await returning.nextMessage();
+      expect(message.event === "roomState" && message.data.seat).toBe(1);
+      expect(seatsOf(message)).toEqual(["online", "online"]);
+      expect(seatsOf(await creator.nextMessage())).toEqual([
+        "online",
+        "online",
+      ]);
+    });
+
+    it("refuses a wrong token", async () => {
+      const { roomId } = await createRoom(2);
+      const stranger = await connectClient();
+
+      stranger.sendJson({
+        event: "rejoinRoom",
+        data: { roomId, playerToken: "wrong" },
+      });
+
+      expect(await stranger.nextMessage()).toEqual({
+        event: "error",
+        data: { code: "invalid-token" },
+      });
+    });
+
+    it("answers room-not-found for an unknown room", async () => {
+      const client = await connectClient();
+
+      client.sendJson({
+        event: "rejoinRoom",
+        data: { roomId: "000000", playerToken: "token" },
+      });
+
+      expect(await client.nextMessage()).toEqual({
+        event: "error",
+        data: { code: "room-not-found" },
+      });
+    });
+
+    it("does not let a seated player rejoin", async () => {
+      const { creator, roomId } = await createRoom(2);
+
+      creator.sendJson({
+        event: "rejoinRoom",
+        data: { roomId, playerToken: "token" },
+      });
+
+      expect(await creator.nextMessage()).toEqual({
+        event: "error",
+        data: { code: "already-in-room" },
+      });
+    });
+
+    it("replaces the old connection of the same seat", async () => {
+      const { creator, roomId } = await createRoom(2);
+      const { guest, playerToken } = await joinAsGuest(roomId);
+      await creator.nextMessage();
+      const secondTab = await connectClient();
+
+      secondTab.sendJson({
+        event: "rejoinRoom",
+        data: { roomId, playerToken },
+      });
+
+      const message = await secondTab.nextMessage();
+      expect(message.event === "roomState" && message.data.seat).toBe(1);
+      await guest.waitUntilClosed();
+      expect(seatsOf(await creator.nextMessage())).toEqual([
+        "online",
+        "online",
+      ]);
+    });
+  });
+
+  describe("seat statuses", () => {
     it("shows the creator as online and the other seat as empty", async () => {
       const client = await connectClient();
 
