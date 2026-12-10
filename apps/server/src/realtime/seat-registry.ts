@@ -33,6 +33,12 @@ export class SeatRegistry {
     return seating;
   }
 
+  findClient(seating: Seating): WebSocket | undefined {
+    return this.clientsInRoom(seating.roomId).find(
+      ({ seat }) => seat === seating.seat,
+    )?.client;
+  }
+
   clientsInRoom(roomId: string): SeatedClient[] {
     const clients = this.clientsByRoom.get(roomId) ?? [];
 

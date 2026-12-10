@@ -1,3 +1,5 @@
+import { randomUUID } from "node:crypto";
+
 import { Injectable, Logger } from "@nestjs/common";
 import {
   applyMove,
@@ -16,6 +18,7 @@ import {
   type ActionErrorCode,
   type ActionResult,
   type JoinRoomResult,
+  type RejoinRoomResult,
   refuse,
   type Seating,
 } from "./room-results.js";
@@ -41,6 +44,7 @@ export class RoomsService {
       id: this.generateFreeRoomId(),
       game: createGame(playerCount),
       joinedCount: 1,
+      seatTokens: [randomUUID()],
     };
     this.rooms.set(room.id, room);
     this.logger.log(`Room ${room.id} created for ${playerCount} players`);
@@ -59,7 +63,22 @@ export class RoomsService {
 
     const seat = room.joinedCount;
     room.joinedCount += 1;
+    room.seatTokens.push(randomUUID());
     this.logger.log(`Room ${room.id}: seat ${seat} taken`);
+
+    return { ok: true, roomId: room.id, seat };
+  }
+
+  rejoinRoom(roomId: string, playerToken: string): RejoinRoomResult {
+    const room = this.rooms.get(roomId);
+    if (!room) {
+      return { ok: false, code: "room-not-found" };
+    }
+    const seat = room.seatTokens.indexOf(playerToken);
+    if (seat === -1) {
+      return { ok: false, code: "invalid-token" };
+    }
+    this.logger.log(`Room ${room.id}: seat ${seat} rejoined`);
 
     return { ok: true, roomId: room.id, seat };
   }

@@ -12,6 +12,13 @@ export type JoinRoomResult =
       code: Extract<ServerErrorCode, "room-not-found" | "room-full">;
     };
 
+export type RejoinRoomResult =
+  | ({ ok: true } & Seating)
+  | {
+      ok: false;
+      code: Extract<ServerErrorCode, "room-not-found" | "invalid-token">;
+    };
+
 export type ActionErrorCode = Extract<
   ServerErrorCode,
   | "not-in-room"

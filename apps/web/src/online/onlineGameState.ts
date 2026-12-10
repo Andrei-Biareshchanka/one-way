@@ -9,8 +9,13 @@ import type {
 
 export type EntryMessage = Extract<
   ClientMessage,
-  { event: "createRoom" | "joinRoom" }
+  { event: "createRoom" | "joinRoom" | "rejoinRoom" }
 >;
+
+const LOST_SEAT_REASONS: ReadonlySet<FailureReason> = new Set([
+  "invalid-token",
+  "room-not-found",
+]);
 
 export type FailureReason =
   ServerErrorCode | "connection-failed" | "connection-lost";
@@ -33,6 +38,28 @@ export function createRoomMessage(playerCount: PlayerCount): EntryMessage {
 
 export function joinRoomMessage(roomId: string): EntryMessage {
   return { event: "joinRoom", data: { roomId } };
+}
+
+export function withSavedSeat(
+  entryMessage: EntryMessage,
+  playerToken: string | null,
+): EntryMessage {
+  if (entryMessage.event !== "joinRoom" || playerToken === null) {
+    return entryMessage;
+  }
+
+  return {
+    event: "rejoinRoom",
+    data: { roomId: entryMessage.data.roomId, playerToken },
+  };
+}
+
+export function isSeatLost(reason: FailureReason): boolean {
+  return LOST_SEAT_REASONS.has(reason);
+}
+
+export function getRoomPath(roomId: string): string {
+  return `/room/${roomId}`;
 }
 
 export function onlineGameReducer(

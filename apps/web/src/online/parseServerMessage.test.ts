@@ -8,6 +8,7 @@ const ROOM_STATE = {
   data: {
     roomId: "123456",
     seat: 0,
+    playerToken: "token-0",
     joinedCount: 1,
     seats: ["online", "empty"],
     game: createGame(2),

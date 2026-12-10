@@ -4,4 +4,5 @@ export interface Room {
   id: string;
   game: GameState;
   joinedCount: number;
+  seatTokens: string[];
 }

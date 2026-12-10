@@ -51,6 +51,8 @@ export class GameGateway implements OnGatewayConnection, OnGatewayDisconnect {
         return this.handleCreateRoom(client, message.data.playerCount);
       case "joinRoom":
         return this.handleJoinRoom(client, message.data.roomId);
+      case "rejoinRoom":
+        return this.handleRejoinRoom(client, message.data);
       case "move":
         return this.handleAction(client, (seating) =>
           this.rooms.makeMove(seating, message.data),
@@ -79,6 +81,32 @@ export class GameGateway implements OnGatewayConnection, OnGatewayDisconnect {
       return;
     }
     this.takeSeat(client, { roomId: result.roomId, seat: result.seat });
+  }
+
+  private handleRejoinRoom(
+    client: WebSocket,
+    { roomId, playerToken }: { roomId: string; playerToken: string },
+  ): void {
+    if (this.rejectIfSeated(client)) {
+      return;
+    }
+    const result = this.rooms.rejoinRoom(roomId, playerToken);
+    if (!result.ok) {
+      send(client, errorMessage(result.code));
+      return;
+    }
+    const seating = { roomId: result.roomId, seat: result.seat };
+    this.replaceOldClient(seating);
+    this.takeSeat(client, seating);
+  }
+
+  private replaceOldClient(seating: Seating): void {
+    const oldClient = this.seats.findClient(seating);
+    if (!oldClient) {
+      return;
+    }
+    this.seats.release(oldClient);
+    oldClient.close();
   }
 
   private handleAction(

@@ -89,6 +89,66 @@ describe("RoomsService", () => {
     });
   });
 
+  describe("rejoinRoom", () => {
+    function createFullRoom(service: RoomsService): string {
+      const { roomId } = service.createRoom(2);
+      service.joinRoom(roomId);
+
+      return roomId;
+    }
+
+    function tokenOf(service: RoomsService, roomId: string, seat: number) {
+      return service.findRoom(roomId)?.seatTokens[seat] ?? "";
+    }
+
+    it("gives every seat its own token", () => {
+      const service = new RoomsService();
+      const roomId = createFullRoom(service);
+
+      const tokens = service.findRoom(roomId)?.seatTokens;
+
+      expect(new Set(tokens).size).toBe(2);
+    });
+
+    it("returns the seat that belongs to the token", () => {
+      const service = new RoomsService();
+      const roomId = createFullRoom(service);
+
+      expect(service.rejoinRoom(roomId, tokenOf(service, roomId, 1))).toEqual({
+        ok: true,
+        roomId,
+        seat: 1,
+      });
+    });
+
+    it("refuses a token that does not belong to the room", () => {
+      const service = new RoomsService();
+      const roomId = createFullRoom(service);
+
+      expect(service.rejoinRoom(roomId, "wrong")).toEqual({
+        ok: false,
+        code: "invalid-token",
+      });
+    });
+
+    it("refuses a token from another room", () => {
+      const service = new RoomsService();
+      const roomId = createFullRoom(service);
+      const otherRoomId = createFullRoom(service);
+
+      expect(
+        service.rejoinRoom(roomId, tokenOf(service, otherRoomId, 0)),
+      ).toEqual({ ok: false, code: "invalid-token" });
+    });
+
+    it("answers room-not-found for an unknown room", () => {
+      expect(new RoomsService().rejoinRoom("000000", "token")).toEqual({
+        ok: false,
+        code: "room-not-found",
+      });
+    });
+  });
+
   describe("playing", () => {
     function startGame(): { service: RoomsService; roomId: string } {
       const service = new RoomsService();

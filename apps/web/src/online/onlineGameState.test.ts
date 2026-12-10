@@ -5,18 +5,22 @@ import {
   createRoomMessage,
   INITIAL_ONLINE_STATE,
   isMyTurn,
+  getRoomPath,
   getWaitingHeadline,
+  isSeatLost,
   isWaitingForPlayers,
   joinRoomMessage,
   onlineGameReducer,
   type OnlineGameState,
   toPlayerCount,
+  withSavedSeat,
 } from "./onlineGameState";
 
 function makeRoom(overrides: Partial<RoomState> = {}): RoomState {
   return {
     roomId: "123456",
     seat: 0,
+    playerToken: "token-0",
     joinedCount: 2,
     seats: ["online", "online"],
     game: createGame(2),
@@ -131,6 +135,49 @@ describe("onlineGameReducer", () => {
     expect(onlineGameReducer(failed, { type: "connectionClosed" })).toBe(
       failed,
     );
+  });
+});
+
+describe("withSavedSeat", () => {
+  it("rejoins a room when a token is saved", () => {
+    expect(withSavedSeat(joinRoomMessage("123456"), "token-a")).toEqual({
+      event: "rejoinRoom",
+      data: { roomId: "123456", playerToken: "token-a" },
+    });
+  });
+
+  it("joins as a new player when no token is saved", () => {
+    const entry = joinRoomMessage("123456");
+
+    expect(withSavedSeat(entry, null)).toBe(entry);
+  });
+
+  it("always creates a new room from the create page", () => {
+    const entry = createRoomMessage(2);
+
+    expect(withSavedSeat(entry, "token-a")).toBe(entry);
+  });
+});
+
+describe("isSeatLost", () => {
+  it.each(["invalid-token", "room-not-found"] as const)(
+    "is true for %s",
+    (reason) => {
+      expect(isSeatLost(reason)).toBe(true);
+    },
+  );
+
+  it.each(["room-full", "connection-lost"] as const)(
+    "is false for %s",
+    (reason) => {
+      expect(isSeatLost(reason)).toBe(false);
+    },
+  );
+});
+
+describe("getRoomPath", () => {
+  it("builds the link of a room", () => {
+    expect(getRoomPath("123456")).toBe("/room/123456");
   });
 });
 

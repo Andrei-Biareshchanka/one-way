@@ -36,6 +36,14 @@ export class TestClient {
     return new Promise((resolve) => this.waiting.push(resolve));
   }
 
+  waitUntilClosed(): Promise<void> {
+    if (this.socket.readyState === WebSocket.CLOSED) {
+      return Promise.resolve();
+    }
+
+    return new Promise((resolve) => this.socket.once("close", () => resolve()));
+  }
+
   close(): void {
     this.socket.close();
   }

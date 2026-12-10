@@ -11,6 +11,10 @@ describe("getFailureMessage", () => {
     expect(getFailureMessage("room-full")).toMatch(/full/i);
   });
 
+  it("explains a seat that could not be restored", () => {
+    expect(getFailureMessage("invalid-token")).toMatch(/restore/i);
+  });
+
   it("explains a lost connection", () => {
     expect(getFailureMessage("connection-lost")).toMatch(/lost/i);
   });

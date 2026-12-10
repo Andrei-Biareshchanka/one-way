@@ -3,6 +3,7 @@ import { z } from "zod";
 import type { GameState, PlayerCount } from "../game/game.js";
 
 export const ROOM_ID_PATTERN = /^\d{6}$/;
+const PLAYER_TOKEN_MAX_LENGTH = 64;
 
 const playerCountSchema = z.union([
   z.literal(2),
@@ -30,6 +31,13 @@ const clientMessageSchema = z.discriminatedUnion("event", [
       roomId: z.string().regex(ROOM_ID_PATTERN),
     }),
   }),
+  z.strictObject({
+    event: z.literal("rejoinRoom"),
+    data: z.strictObject({
+      roomId: z.string().regex(ROOM_ID_PATTERN),
+      playerToken: z.string().min(1).max(PLAYER_TOKEN_MAX_LENGTH),
+    }),
+  }),
   z.strictObject({ event: z.literal("move"), data: positionSchema }),
   z.strictObject({ event: z.literal("placeWall"), data: wallSchema }),
 ]);
@@ -40,6 +48,7 @@ export type ServerErrorCode =
   | "invalid-message"
   | "room-not-found"
   | "room-full"
+  | "invalid-token"
   | "not-in-room"
   | "already-in-room"
   | "game-not-started"
@@ -53,6 +62,7 @@ export type SeatStatus = "empty" | "online" | "offline";
 export interface RoomState {
   roomId: string;
   seat: number;
+  playerToken: string;
   joinedCount: number;
   seats: SeatStatus[];
   game: GameState;
