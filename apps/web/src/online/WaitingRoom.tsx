@@ -4,7 +4,7 @@ import { useState } from "react";
 
 import { BUTTON_CLASS } from "@/shared/buttonClass";
 
-import { getWaitingHeadline } from "./onlineGameState";
+import { getRoomPath, getWaitingHeadline } from "./onlineGameState";
 import { SeatList } from "./SeatList";
 
 interface WaitingRoomProps {
@@ -14,7 +14,7 @@ interface WaitingRoomProps {
 export function WaitingRoom({ room }: WaitingRoomProps) {
   const [hasCopied, setHasCopied] = useState(false);
   const [copyFailed, setCopyFailed] = useState(false);
-  const roomLink = `${window.location.origin}/room/${room.roomId}`;
+  const roomLink = `${window.location.origin}${getRoomPath(room.roomId)}`;
 
   const copyLink = () => {
     navigator.clipboard.writeText(roomLink).then(
