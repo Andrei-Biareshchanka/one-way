@@ -7,7 +7,11 @@ export { applyMove } from "./moves/applyMove.js";
 export { getWallError, placeWall } from "./walls/placeWall.js";
 export type { WallError } from "./walls/placeWall.js";
 export type { PlacedWall, Wall, WallDirection } from "./walls/walls.js";
-export { parseClientMessage, ROOM_ID_PATTERN } from "./protocol/protocol.js";
+export {
+  parseClientMessage,
+  ROOM_ID_PATTERN,
+  SEAT_TAKEN_CLOSE_CODE,
+} from "./protocol/protocol.js";
 export type {
   ClientMessage,
   RoomState,

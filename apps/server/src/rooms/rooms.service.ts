@@ -39,6 +39,12 @@ export class RoomsService {
     return this.rooms.get(roomId);
   }
 
+  deleteRoom(roomId: string): void {
+    if (this.rooms.delete(roomId)) {
+      this.logger.log(`Room ${roomId} removed after everyone left`);
+    }
+  }
+
   createRoom(playerCount: PlayerCount): Seating {
     const room: Room = {
       id: this.generateFreeRoomId(),

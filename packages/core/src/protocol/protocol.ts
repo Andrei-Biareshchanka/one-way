@@ -4,6 +4,7 @@ import type { GameState, PlayerCount } from "../game/game.js";
 
 export const ROOM_ID_PATTERN = /^\d{6}$/;
 const PLAYER_TOKEN_MAX_LENGTH = 64;
+export const SEAT_TAKEN_CLOSE_CODE = 4001;
 
 const playerCountSchema = z.union([
   z.literal(2),

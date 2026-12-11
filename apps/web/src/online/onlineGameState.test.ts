@@ -5,13 +5,17 @@ import {
   createRoomMessage,
   INITIAL_ONLINE_STATE,
   isMyTurn,
+  getReconnectDelay,
   getRoomPath,
   getWaitingHeadline,
   isSeatLost,
   isWaitingForPlayers,
   joinRoomMessage,
+  type OnlineGameAction,
   onlineGameReducer,
   type OnlineGameState,
+  RECONNECT_DELAYS_MS,
+  rejoinRoomMessage,
   toPlayerCount,
   withSavedSeat,
 } from "./onlineGameState";
@@ -32,11 +36,20 @@ function roomStateMessage(room: RoomState): ServerMessage {
   return { event: "roomState", data: room };
 }
 
-const IN_ROOM: OnlineGameState = {
+const IN_ROOM = {
   status: "inRoom",
   room: makeRoom(),
   rejection: null,
+} satisfies OnlineGameState;
+
+const CONNECTION_CLOSED: OnlineGameAction = {
+  type: "connectionClosed",
+  isSeatTaken: false,
 };
+
+function reconnecting(attempt: number): OnlineGameState {
+  return { status: "reconnecting", room: IN_ROOM.room, attempt };
+}
 
 describe("messages that open a room", () => {
   it("asks the server to create a room", () => {
@@ -117,24 +130,94 @@ describe("onlineGameReducer", () => {
   });
 
   it("fails with connection-failed if the socket closes before the room opens", () => {
-    expect(
-      onlineGameReducer(INITIAL_ONLINE_STATE, { type: "connectionClosed" }),
-    ).toEqual({ status: "failed", reason: "connection-failed" });
+    expect(onlineGameReducer(INITIAL_ONLINE_STATE, CONNECTION_CLOSED)).toEqual({
+      status: "failed",
+      reason: "connection-failed",
+    });
   });
 
-  it("fails with connection-lost if the socket closes inside a room", () => {
-    expect(onlineGameReducer(IN_ROOM, { type: "connectionClosed" })).toEqual({
+  it("starts reconnecting if the socket closes inside a room", () => {
+    expect(onlineGameReducer(IN_ROOM, CONNECTION_CLOSED)).toEqual({
+      status: "reconnecting",
+      room: IN_ROOM.room,
+      attempt: 0,
+    });
+  });
+
+  it("counts a failed reconnect attempt", () => {
+    expect(onlineGameReducer(reconnecting(0), CONNECTION_CLOSED)).toEqual(
+      reconnecting(1),
+    );
+  });
+
+  it("gives up with connection-lost after the last attempt", () => {
+    const lastAttempt = reconnecting(RECONNECT_DELAYS_MS.length - 1);
+
+    expect(onlineGameReducer(lastAttempt, CONNECTION_CLOSED)).toEqual({
       status: "failed",
       reason: "connection-lost",
     });
   });
 
+  it("goes back into the room when a reconnect works", () => {
+    const room = makeRoom();
+
+    const state = onlineGameReducer(reconnecting(2), {
+      type: "serverMessage",
+      message: roomStateMessage(room),
+    });
+
+    expect(state).toEqual({ status: "inRoom", room, rejection: null });
+  });
+
+  it("fails when the server refuses a reconnect", () => {
+    const state = onlineGameReducer(reconnecting(0), {
+      type: "serverMessage",
+      message: { event: "error", data: { code: "room-not-found" } },
+    });
+
+    expect(state).toEqual({ status: "failed", reason: "room-not-found" });
+  });
+
+  it("does not reconnect when another tab took the seat", () => {
+    expect(
+      onlineGameReducer(IN_ROOM, {
+        type: "connectionClosed",
+        isSeatTaken: true,
+      }),
+    ).toEqual({ status: "failed", reason: "seat-taken" });
+  });
+
   it("keeps the first reason when the socket closes after a failure", () => {
     const failed: OnlineGameState = { status: "failed", reason: "room-full" };
 
-    expect(onlineGameReducer(failed, { type: "connectionClosed" })).toBe(
-      failed,
+    expect(onlineGameReducer(failed, CONNECTION_CLOSED)).toBe(failed);
+  });
+});
+
+describe("getReconnectDelay", () => {
+  it("waits longer after every attempt", () => {
+    const delays = RECONNECT_DELAYS_MS.map((_, attempt) =>
+      getReconnectDelay(attempt),
     );
+
+    expect(delays).toEqual([...delays].sort((a, b) => a - b));
+    expect(delays[0]).toBeLessThan(delays.at(-1) ?? 0);
+  });
+
+  it("keeps the longest delay after the list ends", () => {
+    expect(getReconnectDelay(RECONNECT_DELAYS_MS.length)).toBe(
+      RECONNECT_DELAYS_MS.at(-1),
+    );
+  });
+});
+
+describe("rejoinRoomMessage", () => {
+  it("uses the room and the token of the player", () => {
+    expect(rejoinRoomMessage(makeRoom())).toEqual({
+      event: "rejoinRoom",
+      data: { roomId: "123456", playerToken: "token-0" },
+    });
   });
 });
 

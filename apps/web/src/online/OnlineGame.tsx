@@ -39,13 +39,25 @@ export function OnlineGame({ entryMessage }: OnlineGameProps) {
   }
 
   const { room } = state;
+  const isReconnecting = state.status === "reconnecting";
+  const reconnectingNotice = isReconnecting && (
+    <p role="status" className="font-medium text-slate-600">
+      Connection lost. Reconnecting…
+    </p>
+  );
   if (isWaitingForPlayers(room)) {
-    return <WaitingRoom room={room} />;
+    return (
+      <>
+        {reconnectingNotice}
+        <WaitingRoom room={room} />
+      </>
+    );
   }
   const myStyle = getPlayerStyle(room.seat);
 
   return (
     <>
+      {reconnectingNotice}
       <p className={`font-semibold ${myStyle.textClass}`}>
         You are {myStyle.name}
       </p>
@@ -53,7 +65,7 @@ export function OnlineGame({ entryMessage }: OnlineGameProps) {
         game={room.game}
         playerCount={toPlayerCount(room.game.players.length)}
         seatStatuses={room.seats}
-        canAct={isMyTurn(room)}
+        canAct={!isReconnecting && isMyTurn(room)}
         onMove={move}
         onBuildWall={buildWall}
         footer={

@@ -12,7 +12,7 @@ export interface OnlineConnection {
 
 interface ConnectionHandlers {
   onMessage: (message: ServerMessage) => void;
-  onClose: () => void;
+  onClose: (code: number) => void;
 }
 
 export function openConnection(
@@ -32,9 +32,9 @@ export function openConnection(
     }
     onMessage(message);
   });
-  socket.addEventListener("close", () => {
+  socket.addEventListener("close", (event) => {
     if (!isClosedByUs) {
-      onClose();
+      onClose(event.code);
     }
   });
 

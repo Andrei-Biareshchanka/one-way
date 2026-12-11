@@ -3,10 +3,20 @@ import "reflect-metadata";
 import type { INestApplication } from "@nestjs/common";
 import { WsAdapter } from "@nestjs/platform-ws";
 import { Test } from "@nestjs/testing";
-import type { ServerMessage } from "@one-way/core";
-import { afterAll, afterEach, beforeAll, describe, expect, it } from "vitest";
+import { SEAT_TAKEN_CLOSE_CODE, type ServerMessage } from "@one-way/core";
+import {
+  afterAll,
+  afterEach,
+  beforeAll,
+  describe,
+  expect,
+  it,
+  vi,
+} from "vitest";
 
 import { AppModule } from "../app.module.js";
+import { EmptyRoomCleaner } from "../rooms/empty-room-cleaner.js";
+import { RoomsService } from "../rooms/rooms.service.js";
 import { GAME_SOCKET_PATH } from "./game.gateway.js";
 import { TestClient } from "./test-client.js";
 
@@ -369,11 +379,66 @@ describe("GameGateway", () => {
 
       const message = await secondTab.nextMessage();
       expect(message.event === "roomState" && message.data.seat).toBe(1);
-      await guest.waitUntilClosed();
+      expect(await guest.waitUntilClosed()).toBe(SEAT_TAKEN_CLOSE_CODE);
       expect(seatsOf(await creator.nextMessage())).toEqual([
         "online",
         "online",
       ]);
+    });
+  });
+
+  describe("empty rooms", () => {
+    afterEach(() => {
+      vi.restoreAllMocks();
+    });
+
+    function spyOnCleaner(method: "scheduleRemoval" | "cancelRemoval") {
+      return vi.spyOn(app.get(EmptyRoomCleaner), method);
+    }
+
+    it("plans to remove a room when the last player leaves", async () => {
+      const scheduleRemoval = spyOnCleaner("scheduleRemoval");
+      const { creator, roomId } = await createRoom(2);
+
+      creator.close();
+
+      await vi.waitFor(() =>
+        expect(scheduleRemoval).toHaveBeenCalledWith(roomId),
+      );
+      expect(app.get(RoomsService).findRoom(roomId)).toBeDefined();
+    });
+
+    it("does not plan to remove a room while a player is still in it", async () => {
+      const scheduleRemoval = spyOnCleaner("scheduleRemoval");
+      const { first, second } = await startGame();
+
+      second.close();
+      await first.nextMessage();
+
+      expect(scheduleRemoval).not.toHaveBeenCalled();
+    });
+
+    it("cancels the removal when a player comes back", async () => {
+      const cancelRemoval = spyOnCleaner("cancelRemoval");
+      const creator = await connectClient();
+      creator.sendJson({ event: "createRoom", data: { playerCount: 2 } });
+      const created = await creator.nextMessage();
+      if (created.event !== "roomState") {
+        throw new Error(`Expected roomState, got ${created.event}`);
+      }
+      const { roomId, playerToken } = created.data;
+      creator.close();
+      await creator.waitUntilClosed();
+      cancelRemoval.mockClear();
+      const returning = await connectClient();
+
+      returning.sendJson({
+        event: "rejoinRoom",
+        data: { roomId, playerToken },
+      });
+      await returning.nextMessage();
+
+      expect(cancelRemoval).toHaveBeenCalledWith(roomId);
     });
   });
 
