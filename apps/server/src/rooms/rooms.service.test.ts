@@ -243,4 +243,25 @@ describe("RoomsService", () => {
       expect(new RoomsService().findRoom("000000")).toBeUndefined();
     });
   });
+
+  describe("deleteRoom", () => {
+    it("removes the room", () => {
+      const service = new RoomsService();
+      const { roomId } = service.createRoom(2);
+
+      service.deleteRoom(roomId);
+
+      expect(service.findRoom(roomId)).toBeUndefined();
+      expect(service.countRooms()).toBe(0);
+    });
+
+    it("ignores an unknown room", () => {
+      const service = new RoomsService();
+      service.createRoom(2);
+
+      service.deleteRoom("000000");
+
+      expect(service.countRooms()).toBe(1);
+    });
+  });
 });

@@ -4,11 +4,17 @@ import {
   type OnGatewayDisconnect,
   WebSocketGateway,
 } from "@nestjs/websockets";
-import type { ClientMessage, PlayerCount } from "@one-way/core";
+import {
+  type ClientMessage,
+  type PlayerCount,
+  SEAT_TAKEN_CLOSE_CODE,
+} from "@one-way/core";
 import type { RawData, WebSocket } from "ws";
 
+import { EmptyRoomCleaner } from "../rooms/empty-room-cleaner.js";
 import type { ActionResult, Seating } from "../rooms/room-results.js";
 import { RoomsService } from "../rooms/rooms.service.js";
+import { HeartbeatMonitor } from "./heartbeat-monitor.js";
 import { SeatRegistry } from "./seat-registry.js";
 import { getSeatStatuses } from "./seat-statuses.js";
 import { errorMessage, parseIncoming, roomStateMessage, send } from "./wire.js";
@@ -20,19 +26,33 @@ export class GameGateway implements OnGatewayConnection, OnGatewayDisconnect {
   private readonly logger = new Logger(GameGateway.name);
   private readonly seats = new SeatRegistry();
 
-  constructor(@Inject(RoomsService) private readonly rooms: RoomsService) {}
+  constructor(
+    @Inject(RoomsService) private readonly rooms: RoomsService,
+    @Inject(HeartbeatMonitor) private readonly heartbeat: HeartbeatMonitor,
+    @Inject(EmptyRoomCleaner) private readonly cleaner: EmptyRoomCleaner,
+  ) {}
 
   handleConnection(client: WebSocket): void {
     this.logger.log("Client connected");
     client.on("message", (data) => this.handleRawMessage(client, data));
+    this.heartbeat.watch(client);
   }
 
   handleDisconnect(client: WebSocket): void {
+    this.heartbeat.forget(client);
     const seating = this.seats.release(client);
     this.logger.log("Client disconnected");
     if (seating) {
-      this.broadcastRoomState(seating.roomId);
+      this.handleSeatLeft(seating.roomId);
     }
+  }
+
+  private handleSeatLeft(roomId: string): void {
+    if (this.seats.clientsInRoom(roomId).length === 0) {
+      this.cleaner.scheduleRemoval(roomId);
+      return;
+    }
+    this.broadcastRoomState(roomId);
   }
 
   private handleRawMessage(client: WebSocket, data: RawData): void {
@@ -106,7 +126,7 @@ export class GameGateway implements OnGatewayConnection, OnGatewayDisconnect {
       return;
     }
     this.seats.release(oldClient);
-    oldClient.close();
+    oldClient.close(SEAT_TAKEN_CLOSE_CODE);
   }
 
   private handleAction(
@@ -136,6 +156,7 @@ export class GameGateway implements OnGatewayConnection, OnGatewayDisconnect {
 
   private takeSeat(client: WebSocket, seating: Seating): void {
     this.seats.seat(client, seating);
+    this.cleaner.cancelRemoval(seating.roomId);
     this.broadcastRoomState(seating.roomId);
   }
 

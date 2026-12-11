@@ -28,7 +28,7 @@ export class SeatRegistry {
       return undefined;
     }
     this.seatingByClient.delete(client);
-    this.clientsByRoom.get(seating.roomId)?.delete(client);
+    this.forgetClientInRoom(client, seating.roomId);
 
     return seating;
   }
@@ -47,5 +47,13 @@ export class SeatRegistry {
 
       return seating ? [{ client, seat: seating.seat }] : [];
     });
+  }
+
+  private forgetClientInRoom(client: WebSocket, roomId: string): void {
+    const clients = this.clientsByRoom.get(roomId);
+    clients?.delete(client);
+    if (clients?.size === 0) {
+      this.clientsByRoom.delete(roomId);
+    }
   }
 }

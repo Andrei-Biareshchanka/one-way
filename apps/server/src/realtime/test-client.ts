@@ -4,9 +4,13 @@ import WebSocket from "ws";
 export class TestClient {
   private readonly inbox: ServerMessage[] = [];
   private readonly waiting: ((message: ServerMessage) => void)[] = [];
+  private closeCode: number | null = null;
 
   private constructor(private readonly socket: WebSocket) {
     socket.on("message", (data) => this.receive(JSON.parse(data.toString())));
+    socket.on("close", (code) => {
+      this.closeCode = code;
+    });
   }
 
   static async connect(url: string): Promise<TestClient> {
@@ -36,12 +40,12 @@ export class TestClient {
     return new Promise((resolve) => this.waiting.push(resolve));
   }
 
-  waitUntilClosed(): Promise<void> {
-    if (this.socket.readyState === WebSocket.CLOSED) {
-      return Promise.resolve();
+  waitUntilClosed(): Promise<number> {
+    if (this.closeCode !== null) {
+      return Promise.resolve(this.closeCode);
     }
 
-    return new Promise((resolve) => this.socket.once("close", () => resolve()));
+    return new Promise((resolve) => this.socket.once("close", resolve));
   }
 
   close(): void {
