@@ -2,7 +2,7 @@
 
 An online game for 2 or 4 players: be the first to move your pawn to the opposite side of the board, and use walls to slow your opponents down.
 
-**Status:** in progress. The local game (one screen, 2 or 4 players) is fully playable: moves, jumps, walls, win detection. The server has a skeleton (health check, WebSocket endpoint). Rooms and online play are next.
+**Status:** in progress. The local game (one screen) and the online game are playable for 2 or 4 players. Online, players create a room, share a 6-digit code or link, see who is online and get their seat back after a reload, a closed tab or a lost connection. Deployment is next.
 
 ## Game rules
 
@@ -28,7 +28,13 @@ An online game for 2 or 4 players: be the first to move your pawn to the opposit
 ```
 apps/
   web/      Next.js user interface (port 3000)
-  server/   NestJS server: /health and the WebSocket gateway at /ws (port 3001)
+    board/    SVG board, pawns and walls
+    game/     game screen shared by the local and online games
+    online/   connection, online state, lobby and waiting room
+  server/   NestJS server (port 3001)
+    rooms/    rooms in memory, turns, cleanup of empty rooms
+    realtime/ WebSocket gateway at /ws, seats, ping/pong
+    health/   GET /health
 packages/
   core/     game rules and message protocol, shared by the server and the client
     board/    board size, positions, goals
@@ -42,12 +48,22 @@ The rules live in `core`. The web app only draws the game, and the server only m
 
 ## Routes
 
-| Where  | Address                | What                                         |
-| ------ | ---------------------- | -------------------------------------------- |
-| web    | `/`                    | menu                                         |
-| web    | `/local/2`, `/local/4` | local game for 2 or 4 players                |
-| server | `GET /health`          | status and number of rooms                   |
-| server | `/ws`                  | WebSocket, messages as `{ "event", "data" }` |
+| Where  | Address                  | What                                         |
+| ------ | ------------------------ | -------------------------------------------- |
+| web    | `/`                      | menu                                         |
+| web    | `/local/2`, `/local/4`   | local game for 2 or 4 players                |
+| web    | `/online/2`, `/online/4` | create an online room for 2 or 4 players     |
+| web    | `/room/<code>`           | join a room, or return to your seat          |
+| server | `GET /health`            | status and number of rooms                   |
+| server | `/ws`                    | WebSocket, messages as `{ "event", "data" }` |
+
+## Online play
+
+- The server keeps rooms in memory. A restart of the server removes every room.
+- Client messages: `createRoom`, `joinRoom`, `rejoinRoom`, `move`, `placeWall`. The server answers with `roomState` (the game, your seat and every seat status: empty, online or offline) or `error` with a code.
+- Every seat has a secret player token. The browser keeps it in `localStorage`, so opening the room link again returns the player to the same seat.
+- When the connection is lost, the client tries to rejoin a few times by itself. If the same seat is opened in another tab, the old tab is closed with code 4001 and does not reconnect.
+- The server pings every client every 10 seconds and closes connections that stop answering. A room is removed 10 minutes after its last player left.
 
 ## Getting started
 
@@ -63,16 +79,22 @@ pnpm format:check
 pnpm build
 ```
 
-The server port can be changed with the `PORT` environment variable.
+### Environment variables
+
+| Variable                 | App    | Default                  | What                        |
+| ------------------------ | ------ | ------------------------ | --------------------------- |
+| `PORT`                   | server | `3001`                   | HTTP and WebSocket port     |
+| `NEXT_PUBLIC_SERVER_URL` | web    | `ws://localhost:3001/ws` | WebSocket address of server |
 
 ## Roadmap
 
 - [x] Local game: moves, jumps, walls, win detection
 - [x] Message protocol and shared types
 - [x] Server skeleton
-- [ ] Rooms and online moves
-- [ ] Online game in the web app: lobby, room links
-- [ ] Reconnection, ping/pong, room cleanup
+- [x] Rooms and online moves
+- [x] Online game in the web app: lobby, room links, who is online
+- [x] Reconnection, ping/pong, room cleanup
+- [ ] Board rotation: your pawn always at the bottom
 - [ ] Deployment
 
 ## License
