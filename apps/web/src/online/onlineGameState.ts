@@ -18,19 +18,23 @@ const LOST_SEAT_REASONS: ReadonlySet<FailureReason> = new Set([
 ]);
 
 export type FailureReason =
-  ServerErrorCode | "connection-failed" | "connection-lost";
+  ServerErrorCode | "connection-failed" | "connection-lost" | "seat-taken";
 
 export type OnlineGameState =
   | { status: "connecting" }
   | { status: "inRoom"; room: RoomState; rejection: ServerErrorCode | null }
+  | { status: "reconnecting"; room: RoomState; attempt: number }
   | { status: "failed"; reason: FailureReason };
 
 export type OnlineGameAction =
   | { type: "serverMessage"; message: ServerMessage }
-  | { type: "connectionClosed" }
+  | { type: "connectionClosed"; isSeatTaken: boolean }
   | { type: "reset" };
 
 export const INITIAL_ONLINE_STATE: OnlineGameState = { status: "connecting" };
+
+export const RECONNECT_DELAYS_MS = [1000, 2000, 4000, 8000, 8000];
+const LONGEST_RECONNECT_DELAY_MS = 8000;
 
 export function createRoomMessage(playerCount: PlayerCount): EntryMessage {
   return { event: "createRoom", data: { playerCount } };
@@ -38,6 +42,17 @@ export function createRoomMessage(playerCount: PlayerCount): EntryMessage {
 
 export function joinRoomMessage(roomId: string): EntryMessage {
   return { event: "joinRoom", data: { roomId } };
+}
+
+export function rejoinRoomMessage(room: RoomState): EntryMessage {
+  return {
+    event: "rejoinRoom",
+    data: { roomId: room.roomId, playerToken: room.playerToken },
+  };
+}
+
+export function getReconnectDelay(attempt: number): number {
+  return RECONNECT_DELAYS_MS[attempt] ?? LONGEST_RECONNECT_DELAY_MS;
 }
 
 export function withSavedSeat(
@@ -70,22 +85,41 @@ export function onlineGameReducer(
     return INITIAL_ONLINE_STATE;
   }
   if (action.type === "connectionClosed") {
-    return reduceConnectionClosed(state);
+    return reduceConnectionClosed(state, action.isSeatTaken);
   }
 
   return reduceServerMessage(state, action.message);
 }
 
-function reduceConnectionClosed(state: OnlineGameState): OnlineGameState {
+function reduceConnectionClosed(
+  state: OnlineGameState,
+  isSeatTaken: boolean,
+): OnlineGameState {
   if (state.status === "failed") {
     return state;
   }
+  if (isSeatTaken) {
+    return { status: "failed", reason: "seat-taken" };
+  }
+  if (state.status === "inRoom") {
+    return { status: "reconnecting", room: state.room, attempt: 0 };
+  }
+  if (state.status === "reconnecting") {
+    return reduceFailedReconnect(state);
+  }
 
-  return {
-    status: "failed",
-    reason:
-      state.status === "connecting" ? "connection-failed" : "connection-lost",
-  };
+  return { status: "failed", reason: "connection-failed" };
+}
+
+function reduceFailedReconnect(
+  state: Extract<OnlineGameState, { status: "reconnecting" }>,
+): OnlineGameState {
+  const attempt = state.attempt + 1;
+  if (attempt >= RECONNECT_DELAYS_MS.length) {
+    return { status: "failed", reason: "connection-lost" };
+  }
+
+  return { ...state, attempt };
 }
 
 function reduceServerMessage(

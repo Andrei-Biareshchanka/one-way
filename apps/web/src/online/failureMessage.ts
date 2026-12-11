@@ -6,6 +6,7 @@ const FAILURE_MESSAGES: Partial<Record<FailureReason, string>> = {
   "invalid-token": "Could not restore your seat in this room.",
   "connection-failed": "Could not connect to the server.",
   "connection-lost": "The connection to the server was lost.",
+  "seat-taken": "This game was opened in another tab.",
 };
 
 const DEFAULT_FAILURE_MESSAGE = "Something went wrong.";
