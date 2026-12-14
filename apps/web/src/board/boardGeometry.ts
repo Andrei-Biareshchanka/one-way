@@ -21,6 +21,8 @@ export const BACKGROUND = {
   size: BOARD_VIEW_SIZE + 2 * BOARD_PADDING,
 } as const;
 
+export const BOARD_CENTER = BOARD_VIEW_SIZE / 2;
+
 export const FRAME = {
   start: -BOARD_MARGIN,
   size: BOARD_VIEW_SIZE + 2 * BOARD_MARGIN,
