@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 
+import { getSeatRotation } from "@/board/boardRotation";
 import { getPlayerStyle } from "@/board/playerStyles";
 import { GameScreen } from "@/game/GameScreen";
 import { LeaveGamePopover } from "@/game/LeaveGamePopover";
@@ -65,6 +66,7 @@ export function OnlineGame({ entryMessage }: OnlineGameProps) {
         game={room.game}
         playerCount={toPlayerCount(room.game.players.length)}
         seatStatuses={room.seats}
+        rotation={getSeatRotation(room.game.players, room.seat)}
         canAct={!isReconnecting && isMyTurn(room)}
         onMove={move}
         onBuildWall={buildWall}

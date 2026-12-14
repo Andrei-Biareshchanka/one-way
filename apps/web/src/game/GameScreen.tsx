@@ -9,6 +9,7 @@ import {
 import type { ReactNode } from "react";
 
 import { Board } from "@/board/Board";
+import type { BoardRotation } from "@/board/boardRotation";
 import { GhostWall } from "@/board/GhostWall";
 import { PlacedWalls } from "@/board/PlacedWalls";
 import { getPlayerStyle } from "@/board/playerStyles";
@@ -26,6 +27,7 @@ interface GameScreenProps {
   onBuildWall: (wall: Wall) => void;
   footer: ReactNode;
   seatStatuses?: SeatStatus[];
+  rotation?: BoardRotation;
 }
 
 export function GameScreen({
@@ -36,6 +38,7 @@ export function GameScreen({
   onBuildWall,
   footer,
   seatStatuses,
+  rotation,
 }: GameScreenProps) {
   const { canBuild, preview, showPreview, hidePreview } = useWallPreview(game);
 
@@ -59,6 +62,7 @@ export function GameScreen({
         winner={game.winner}
         legalMoves={canAct ? getLegalMoves(game) : []}
         onMove={onMove}
+        rotation={rotation}
       >
         <PlacedWalls walls={game.walls} />
         {canAct && canBuild && (
