@@ -1,14 +1,16 @@
 import { createGame, type RoomState, type ServerMessage } from "@one-way/core";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 
 import {
   createRoomMessage,
   INITIAL_ONLINE_STATE,
   isMyTurn,
   findGameMessage,
+  getNewSearchPath,
   getReconnectDelay,
   getRoomPath,
   getWaitingHeadline,
+  isOpponentAbsent,
   isSeatLost,
   isWaitingForPlayers,
   joinRoomMessage,
@@ -360,5 +362,62 @@ describe("finding a game", () => {
     expect(
       onlineGameReducer({ status: "searching" }, CONNECTION_CLOSED),
     ).toEqual({ status: "failed", reason: "connection-failed" });
+  });
+});
+
+describe("isOpponentAbsent", () => {
+  it("is true when the opponent is offline during a game", () => {
+    const room = makeRoom({ seats: ["online", "offline"] });
+
+    expect(isOpponentAbsent(room)).toBe(true);
+  });
+
+  it("is false when the opponent is online", () => {
+    expect(isOpponentAbsent(makeRoom())).toBe(false);
+  });
+
+  it("looks at the opponent and not at your own seat", () => {
+    const room = makeRoom({ seat: 1, seats: ["online", "offline"] });
+
+    expect(isOpponentAbsent(room)).toBe(false);
+  });
+
+  it("is false while the room waits for players", () => {
+    const room = makeRoom({ joinedCount: 1, seats: ["online", "empty"] });
+
+    expect(isOpponentAbsent(room)).toBe(false);
+  });
+
+  it("is false after the game is over", () => {
+    const room = makeRoom({
+      seats: ["online", "offline"],
+      game: { ...createGame(2), winner: 0 },
+    });
+
+    expect(isOpponentAbsent(room)).toBe(false);
+  });
+
+  it("is false in a game for four players", () => {
+    const room = makeRoom({
+      joinedCount: 4,
+      seats: ["online", "offline", "online", "online"],
+      game: createGame(4),
+    });
+
+    expect(isOpponentAbsent(room)).toBe(false);
+  });
+});
+
+describe("getNewSearchPath", () => {
+  it("gives a different address each time so the search starts again", () => {
+    vi.useFakeTimers();
+    vi.setSystemTime(1000);
+    const first = getNewSearchPath();
+    vi.setSystemTime(2000);
+    const second = getNewSearchPath();
+    vi.useRealTimers();
+
+    expect(first).toBe("/play?round=1000");
+    expect(second).not.toBe(first);
   });
 });

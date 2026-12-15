@@ -63,6 +63,7 @@ The rules live in `core`. The web app only draws the game, and the server only m
 - The server keeps rooms in memory. A restart of the server removes every room.
 - Client messages: `findGame`, `createRoom`, `joinRoom`, `rejoinRoom`, `move`, `placeWall`. The server answers with `searching` (no opponent yet), `roomState` (the game, your seat and every seat status: empty, online or offline) or `error` with a code.
 - Matching: `findGame` puts the connection in a queue for its number of players. When the queue is full, the server creates a room with everyone seated and sends each player `roomState`. Closing the connection leaves the queue. The queue is in memory.
+- If the opponent in a 2-player game stays offline for 30 seconds, the other player sees "Find a new opponent". It forgets the old seat and starts a new search; the old room is removed 10 minutes after its last player left.
 - Every seat has a secret player token. The browser keeps it in `localStorage`, so opening the room link again returns the player to the same seat.
 - A room has a long random id (16 letters and digits). It is part of the link and cannot be guessed. A 6-digit code is a short alias for typing: it works only while the room has a free seat. An address that guesses 10 wrong codes in 10 minutes is blocked for the rest of that time.
 - When the connection is lost, the client tries to rejoin a few times by itself. If the same seat is opened in another tab, the old tab is closed with code 4001 and does not reconnect.

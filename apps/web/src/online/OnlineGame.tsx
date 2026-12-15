@@ -15,6 +15,7 @@ import {
   isWaitingForPlayers,
   toPlayerCount,
 } from "./onlineGameState";
+import { OpponentLeftNotice } from "./OpponentLeftNotice";
 import { SearchingScreen } from "./SearchingScreen";
 import { useOnlineGame } from "./useOnlineGame";
 import { WaitingRoom } from "./WaitingRoom";
@@ -76,7 +77,10 @@ export function OnlineGame({ entryMessage }: OnlineGameProps) {
         onBuildWall={buildWall}
         footer={
           room.game.winner === null ? (
-            <LeaveGamePopover />
+            <>
+              <OpponentLeftNotice room={room} isReconnecting={isReconnecting} />
+              <LeaveGamePopover />
+            </>
           ) : (
             <Link href="/" className={BUTTON_CLASS}>
               Menu

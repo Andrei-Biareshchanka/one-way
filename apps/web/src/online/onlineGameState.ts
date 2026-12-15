@@ -78,6 +78,10 @@ export function isSeatLost(reason: FailureReason): boolean {
   return LOST_SEAT_REASONS.has(reason);
 }
 
+export function getNewSearchPath(): string {
+  return `/play?round=${Date.now()}`;
+}
+
 export function getRoomPath(roomId: string): string {
   return `/room/${roomId}`;
 }
@@ -170,4 +174,13 @@ export function isMyTurn(room: RoomState): boolean {
   return (
     !isWaitingForPlayers(room) && game.winner === null && game.turn === seat
   );
+}
+
+export function isOpponentAbsent(room: RoomState): boolean {
+  const isGameRunning = !isWaitingForPlayers(room) && room.game.winner === null;
+  const hasOfflineOpponent = room.seats.some(
+    (status, seat) => seat !== room.seat && status === "offline",
+  );
+
+  return isGameRunning && room.seats.length === 2 && hasOfflineOpponent;
 }
