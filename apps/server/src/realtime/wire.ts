@@ -1,5 +1,6 @@
 import {
   type ClientMessage,
+  type PlayerCount,
   parseClientMessage,
   type SeatStatus,
   type ServerErrorCode,
@@ -40,6 +41,10 @@ export function roomStateMessage(
       game: room.game,
     },
   };
+}
+
+export function searchingMessage(playerCount: PlayerCount): ServerMessage {
+  return { event: "searching", data: { playerCount } };
 }
 
 export function errorMessage(code: ServerErrorCode): ServerMessage {

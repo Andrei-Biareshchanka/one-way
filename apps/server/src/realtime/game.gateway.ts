@@ -18,9 +18,16 @@ import type { ActionResult, Seating } from "../rooms/room-results.js";
 import { RoomsService } from "../rooms/rooms.service.js";
 import { HeartbeatMonitor } from "./heartbeat-monitor.js";
 import { JoinAttemptLimiter } from "./join-attempt-limiter.js";
+import { Matchmaker } from "./matchmaker.js";
 import { SeatRegistry } from "./seat-registry.js";
 import { getSeatStatuses } from "./seat-statuses.js";
-import { errorMessage, parseIncoming, roomStateMessage, send } from "./wire.js";
+import {
+  errorMessage,
+  parseIncoming,
+  roomStateMessage,
+  searchingMessage,
+  send,
+} from "./wire.js";
 
 export const GAME_SOCKET_PATH = "/ws";
 
@@ -29,6 +36,7 @@ export class GameGateway implements OnGatewayConnection, OnGatewayDisconnect {
   private readonly logger = new Logger(GameGateway.name);
   private readonly seats = new SeatRegistry();
   private readonly joinLimiter = new JoinAttemptLimiter();
+  private readonly matchmaker = new Matchmaker<WebSocket>();
   private readonly addresses = new WeakMap<WebSocket, string>();
 
   constructor(
@@ -46,6 +54,7 @@ export class GameGateway implements OnGatewayConnection, OnGatewayDisconnect {
 
   handleDisconnect(client: WebSocket): void {
     this.heartbeat.forget(client);
+    this.matchmaker.cancel(client);
     const seating = this.seats.release(client);
     this.logger.log("Client disconnected");
     if (seating) {
@@ -75,6 +84,8 @@ export class GameGateway implements OnGatewayConnection, OnGatewayDisconnect {
     switch (message.event) {
       case "createRoom":
         return this.handleCreateRoom(client, message.data.playerCount);
+      case "findGame":
+        return this.handleFindGame(client, message.data.playerCount);
       case "joinRoom":
         return this.handleJoinRoom(client, message.data.roomId);
       case "rejoinRoom":
@@ -95,6 +106,22 @@ export class GameGateway implements OnGatewayConnection, OnGatewayDisconnect {
       return;
     }
     this.takeSeat(client, this.rooms.createRoom(playerCount));
+  }
+
+  private handleFindGame(client: WebSocket, playerCount: PlayerCount): void {
+    if (this.rejectIfSeated(client)) {
+      return;
+    }
+    const players = this.matchmaker.enqueue(client, playerCount);
+    if (!players) {
+      send(client, searchingMessage(playerCount));
+      return;
+    }
+    const roomId = this.rooms.createMatchedRoom(playerCount);
+    players.forEach((player, seat) =>
+      this.seats.seat(player, { roomId, seat }),
+    );
+    this.broadcastRoomState(roomId);
   }
 
   private handleJoinRoom(client: WebSocket, roomId: string): void {
@@ -161,7 +188,7 @@ export class GameGateway implements OnGatewayConnection, OnGatewayDisconnect {
   }
 
   private rejectIfSeated(client: WebSocket): boolean {
-    if (!this.seats.find(client)) {
+    if (!this.seats.find(client) && !this.matchmaker.isWaiting(client)) {
       return false;
     }
     send(client, errorMessage("already-in-room"));

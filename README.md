@@ -2,7 +2,7 @@
 
 An online game for 2 players: be the first to move your pawn to the opposite side of the board, and use walls to slow your opponents down.
 
-**Status:** in progress. The local game (one screen) and the online game are playable for 2 players (the rules and server already support 4). Online, players create a room, share a private link or a 6-digit code, see who is online and get their seat back after a reload, a closed tab or a lost connection. Deployment is next.
+**Status:** in progress. The local game (one screen) and the online game are playable for 2 players (the rules and server already support 4). Online, players press Play to be matched with a stranger, or create a private room and share a link or a 6-digit code with a friend; see who is online and get their seat back after a reload, a closed tab or a lost connection. Deployment is next.
 
 ## Game rules
 
@@ -52,7 +52,8 @@ The rules live in `core`. The web app only draws the game, and the server only m
 | ------ | -------------- | -------------------------------------------- |
 | web    | `/`            | menu                                         |
 | web    | `/local/2`     | local game for 2 players                     |
-| web    | `/online/2`    | create an online room for 2 players          |
+| web    | `/play`        | search for an opponent                       |
+| web    | `/online/2`    | create a private room for 2 players          |
 | web    | `/room/<link>` | join a room, or return to your seat          |
 | server | `GET /health`  | status and number of rooms                   |
 | server | `/ws`          | WebSocket, messages as `{ "event", "data" }` |
@@ -60,7 +61,8 @@ The rules live in `core`. The web app only draws the game, and the server only m
 ## Online play
 
 - The server keeps rooms in memory. A restart of the server removes every room.
-- Client messages: `createRoom`, `joinRoom`, `rejoinRoom`, `move`, `placeWall`. The server answers with `roomState` (the game, your seat and every seat status: empty, online or offline) or `error` with a code.
+- Client messages: `findGame`, `createRoom`, `joinRoom`, `rejoinRoom`, `move`, `placeWall`. The server answers with `searching` (no opponent yet), `roomState` (the game, your seat and every seat status: empty, online or offline) or `error` with a code.
+- Matching: `findGame` puts the connection in a queue for its number of players. When the queue is full, the server creates a room with everyone seated and sends each player `roomState`. Closing the connection leaves the queue. The queue is in memory.
 - Every seat has a secret player token. The browser keeps it in `localStorage`, so opening the room link again returns the player to the same seat.
 - A room has a long random id (16 letters and digits). It is part of the link and cannot be guessed. A 6-digit code is a short alias for typing: it works only while the room has a free seat. An address that guesses 10 wrong codes in 10 minutes is blocked for the rest of that time.
 - When the connection is lost, the client tries to rejoin a few times by itself. If the same seat is opened in another tab, the old tab is closed with code 4001 and does not reconnect.

@@ -51,6 +51,39 @@ describe("RoomsService", () => {
     });
   });
 
+  describe("createMatchedRoom", () => {
+    it("creates a room with every seat taken and its own token", () => {
+      const service = new RoomsService();
+
+      const roomId = service.createMatchedRoom(2);
+      const room = service.findRoom(roomId);
+
+      expect(room?.joinedCount).toBe(2);
+      expect(new Set(room?.seatTokens).size).toBe(2);
+    });
+
+    it("has no code, because nobody can join it", () => {
+      const service = new RoomsService();
+
+      const roomId = service.createMatchedRoom(2);
+
+      expect(service.findRoom(roomId)?.code).toBeNull();
+      expect(service.joinRoom(roomId)).toEqual({
+        ok: false,
+        code: "room-full",
+      });
+    });
+
+    it("lets the players start playing at once", () => {
+      const service = new RoomsService();
+      const roomId = service.createMatchedRoom(2);
+
+      expect(service.makeMove({ roomId, seat: 0 }, { x: 4, y: 7 })).toEqual({
+        ok: true,
+      });
+    });
+  });
+
   describe("joining by code", () => {
     function createWaitingRoom(playerCount: 2 | 4) {
       const service = new RoomsService();

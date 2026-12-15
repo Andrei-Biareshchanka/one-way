@@ -29,6 +29,10 @@ const clientMessageSchema = z.discriminatedUnion("event", [
     data: z.strictObject({ playerCount: playerCountSchema }),
   }),
   z.strictObject({
+    event: z.literal("findGame"),
+    data: z.strictObject({ playerCount: playerCountSchema }),
+  }),
+  z.strictObject({
     event: z.literal("joinRoom"),
     data: z.strictObject({
       roomId: z.string().regex(ROOM_REFERENCE_PATTERN),
@@ -75,6 +79,7 @@ export interface RoomState {
 
 export type ServerMessage =
   | { event: "roomState"; data: RoomState }
+  | { event: "searching"; data: { playerCount: PlayerCount } }
   | { event: "error"; data: { code: ServerErrorCode } };
 
 export function parseClientMessage(input: unknown): ClientMessage | null {

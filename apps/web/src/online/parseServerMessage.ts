@@ -25,6 +25,9 @@ function isServerMessage(value: unknown): value is ServerMessage {
   if (value.event === "roomState") {
     return isRoomStateData(value.data);
   }
+  if (value.event === "searching") {
+    return isRecord(value.data) && typeof value.data.playerCount === "number";
+  }
 
   return (
     value.event === "error" &&

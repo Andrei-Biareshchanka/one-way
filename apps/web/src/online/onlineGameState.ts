@@ -9,7 +9,7 @@ import type {
 
 export type EntryMessage = Extract<
   ClientMessage,
-  { event: "createRoom" | "joinRoom" | "rejoinRoom" }
+  { event: "createRoom" | "findGame" | "joinRoom" | "rejoinRoom" }
 >;
 
 const LOST_SEAT_REASONS: ReadonlySet<FailureReason> = new Set([
@@ -22,6 +22,7 @@ export type FailureReason =
 
 export type OnlineGameState =
   | { status: "connecting" }
+  | { status: "searching" }
   | { status: "inRoom"; room: RoomState; rejection: ServerErrorCode | null }
   | { status: "reconnecting"; room: RoomState; attempt: number }
   | { status: "failed"; reason: FailureReason };
@@ -38,6 +39,10 @@ const LONGEST_RECONNECT_DELAY_MS = 8000;
 
 export function createRoomMessage(playerCount: PlayerCount): EntryMessage {
   return { event: "createRoom", data: { playerCount } };
+}
+
+export function findGameMessage(playerCount: PlayerCount): EntryMessage {
+  return { event: "findGame", data: { playerCount } };
 }
 
 export function joinRoomMessage(roomId: string): EntryMessage {
@@ -128,6 +133,9 @@ function reduceServerMessage(
 ): OnlineGameState {
   if (message.event === "roomState") {
     return { status: "inRoom", room: message.data, rejection: null };
+  }
+  if (message.event === "searching") {
+    return { status: "searching" };
   }
   if (state.status === "inRoom") {
     return { ...state, rejection: message.data.code };
