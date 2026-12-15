@@ -22,7 +22,8 @@ import {
 
 function makeRoom(overrides: Partial<RoomState> = {}): RoomState {
   return {
-    roomId: "123456",
+    roomId: "k3x9a0d7qm2zt8vb",
+    roomCode: "123456",
     seat: 0,
     playerToken: "token-0",
     joinedCount: 2,
@@ -216,7 +217,7 @@ describe("rejoinRoomMessage", () => {
   it("uses the room and the token of the player", () => {
     expect(rejoinRoomMessage(makeRoom())).toEqual({
       event: "rejoinRoom",
-      data: { roomId: "123456", playerToken: "token-0" },
+      data: { roomId: "k3x9a0d7qm2zt8vb", playerToken: "token-0" },
     });
   });
 });

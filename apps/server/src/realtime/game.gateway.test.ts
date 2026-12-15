@@ -75,8 +75,36 @@ describe("GameGateway", () => {
       data: { seat: 0, joinedCount: 1 },
     });
     expect(message.event === "roomState" && message.data.roomId).toMatch(
+      /^[a-z0-9]{16}$/,
+    );
+    expect(message.event === "roomState" && message.data.roomCode).toMatch(
       /^\d{6}$/,
     );
+  });
+
+  describe("joining by code", () => {
+    async function createRoomWithCode() {
+      const creator = await connectClient();
+      creator.sendJson({ event: "createRoom", data: { playerCount: 2 } });
+      const message = await creator.nextMessage();
+      if (message.event !== "roomState" || !message.data.roomCode) {
+        throw new Error("Expected a room with a code");
+      }
+
+      return message.data;
+    }
+
+    it("seats the guest in the room the code belongs to", async () => {
+      const { roomId, roomCode } = await createRoomWithCode();
+      const guest = await connectClient();
+
+      guest.sendJson({ event: "joinRoom", data: { roomId: roomCode } });
+
+      expect(await guest.nextMessage()).toMatchObject({
+        event: "roomState",
+        data: { roomId, roomCode: null, seat: 1 },
+      });
+    });
   });
 
   it("gives the joining player the next seat", async () => {
@@ -343,7 +371,7 @@ describe("GameGateway", () => {
 
       client.sendJson({
         event: "rejoinRoom",
-        data: { roomId: "000000", playerToken: "token" },
+        data: { roomId: "a".repeat(16), playerToken: "token" },
       });
 
       expect(await client.nextMessage()).toEqual({

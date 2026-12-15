@@ -8,6 +8,7 @@ function isRoomStateData(data: unknown): boolean {
   return (
     isRecord(data) &&
     typeof data.roomId === "string" &&
+    (typeof data.roomCode === "string" || data.roomCode === null) &&
     typeof data.seat === "number" &&
     typeof data.playerToken === "string" &&
     typeof data.joinedCount === "number" &&

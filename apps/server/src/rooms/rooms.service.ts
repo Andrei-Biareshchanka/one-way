@@ -3,6 +3,7 @@ import { randomUUID } from "node:crypto";
 import { Injectable, Logger } from "@nestjs/common";
 import {
   applyMove,
+  ROOM_CODE_PATTERN,
   createGame,
   getWallError,
   placeWall,
@@ -12,7 +13,7 @@ import {
 } from "@one-way/core";
 
 import type { Room } from "./room.js";
-import { generateRoomCode } from "./room-code.js";
+import { generateRoomCode, generateRoomId } from "./room-code.js";
 import {
   ACTION_DONE,
   type ActionErrorCode,
@@ -30,6 +31,7 @@ const CREATOR_SEAT = 0;
 export class RoomsService {
   private readonly logger = new Logger(RoomsService.name);
   private readonly rooms = new Map<string, Room>();
+  private readonly roomIdsByCode = new Map<string, string>();
 
   countRooms(): number {
     return this.rooms.size;
@@ -40,26 +42,33 @@ export class RoomsService {
   }
 
   deleteRoom(roomId: string): void {
+    const room = this.rooms.get(roomId);
+    if (room) {
+      this.retireCode(room);
+    }
     if (this.rooms.delete(roomId)) {
       this.logger.log(`Room ${roomId} removed after everyone left`);
     }
   }
 
   createRoom(playerCount: PlayerCount): Seating {
+    const code = this.generateFreeCode();
     const room: Room = {
-      id: this.generateFreeRoomId(),
+      id: generateRoomId(),
+      code,
       game: createGame(playerCount),
       joinedCount: 1,
       seatTokens: [randomUUID()],
     };
     this.rooms.set(room.id, room);
+    this.roomIdsByCode.set(code, room.id);
     this.logger.log(`Room ${room.id} created for ${playerCount} players`);
 
     return { roomId: room.id, seat: CREATOR_SEAT };
   }
 
-  joinRoom(roomId: string): JoinRoomResult {
-    const room = this.rooms.get(roomId);
+  joinRoom(reference: string): JoinRoomResult {
+    const room = this.findByReference(reference);
     if (!room) {
       return { ok: false, code: "room-not-found" };
     }
@@ -70,6 +79,9 @@ export class RoomsService {
     const seat = room.joinedCount;
     room.joinedCount += 1;
     room.seatTokens.push(randomUUID());
+    if (room.joinedCount === room.game.players.length) {
+      this.retireCode(room);
+    }
     this.logger.log(`Room ${room.id}: seat ${seat} taken`);
 
     return { ok: true, roomId: room.id, seat };
@@ -124,12 +136,28 @@ export class RoomsService {
     return refusal ? refuse(refusal) : ACTION_DONE;
   }
 
-  private generateFreeRoomId(): string {
-    let roomId = generateRoomCode();
-    while (this.rooms.has(roomId)) {
-      roomId = generateRoomCode();
+  private findByReference(reference: string): Room | undefined {
+    if (!ROOM_CODE_PATTERN.test(reference)) {
+      return this.rooms.get(reference);
+    }
+    const roomId = this.roomIdsByCode.get(reference);
+
+    return roomId === undefined ? undefined : this.rooms.get(roomId);
+  }
+
+  private retireCode(room: Room): void {
+    if (room.code !== null) {
+      this.roomIdsByCode.delete(room.code);
+      room.code = null;
+    }
+  }
+
+  private generateFreeCode(): string {
+    let code = generateRoomCode();
+    while (this.roomIdsByCode.has(code)) {
+      code = generateRoomCode();
     }
 
-    return roomId;
+    return code;
   }
 }

@@ -9,12 +9,15 @@ import {
   type PlayerCount,
   SEAT_TAKEN_CLOSE_CODE,
 } from "@one-way/core";
+import type { IncomingMessage } from "node:http";
+
 import type { RawData, WebSocket } from "ws";
 
 import { EmptyRoomCleaner } from "../rooms/empty-room-cleaner.js";
 import type { ActionResult, Seating } from "../rooms/room-results.js";
 import { RoomsService } from "../rooms/rooms.service.js";
 import { HeartbeatMonitor } from "./heartbeat-monitor.js";
+import { JoinAttemptLimiter } from "./join-attempt-limiter.js";
 import { SeatRegistry } from "./seat-registry.js";
 import { getSeatStatuses } from "./seat-statuses.js";
 import { errorMessage, parseIncoming, roomStateMessage, send } from "./wire.js";
@@ -25,6 +28,8 @@ export const GAME_SOCKET_PATH = "/ws";
 export class GameGateway implements OnGatewayConnection, OnGatewayDisconnect {
   private readonly logger = new Logger(GameGateway.name);
   private readonly seats = new SeatRegistry();
+  private readonly joinLimiter = new JoinAttemptLimiter();
+  private readonly addresses = new WeakMap<WebSocket, string>();
 
   constructor(
     @Inject(RoomsService) private readonly rooms: RoomsService,
@@ -32,8 +37,9 @@ export class GameGateway implements OnGatewayConnection, OnGatewayDisconnect {
     @Inject(EmptyRoomCleaner) private readonly cleaner: EmptyRoomCleaner,
   ) {}
 
-  handleConnection(client: WebSocket): void {
+  handleConnection(client: WebSocket, request: IncomingMessage): void {
     this.logger.log("Client connected");
+    this.addresses.set(client, request.socket.remoteAddress ?? "unknown");
     client.on("message", (data) => this.handleRawMessage(client, data));
     this.heartbeat.watch(client);
   }
@@ -95,8 +101,16 @@ export class GameGateway implements OnGatewayConnection, OnGatewayDisconnect {
     if (this.rejectIfSeated(client)) {
       return;
     }
+    const address = this.addresses.get(client) ?? "unknown";
+    if (this.joinLimiter.isBlocked(address)) {
+      send(client, errorMessage("too-many-attempts"));
+      return;
+    }
     const result = this.rooms.joinRoom(roomId);
     if (!result.ok) {
+      if (result.code === "room-not-found") {
+        this.joinLimiter.recordFailure(address);
+      }
       send(client, errorMessage(result.code));
       return;
     }

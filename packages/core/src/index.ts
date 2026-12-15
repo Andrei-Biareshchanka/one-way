@@ -9,7 +9,9 @@ export type { WallError } from "./walls/placeWall.js";
 export type { PlacedWall, Wall, WallDirection } from "./walls/walls.js";
 export {
   parseClientMessage,
+  ROOM_CODE_PATTERN,
   ROOM_ID_PATTERN,
+  ROOM_REFERENCE_PATTERN,
   SEAT_TAKEN_CLOSE_CODE,
 } from "./protocol/protocol.js";
 export type {

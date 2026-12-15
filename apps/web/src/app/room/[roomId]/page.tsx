@@ -1,4 +1,4 @@
-import { ROOM_ID_PATTERN } from "@one-way/core";
+import { ROOM_REFERENCE_PATTERN } from "@one-way/core";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
 
@@ -9,7 +9,7 @@ async function JoinedRoom({
   params,
 }: Pick<PageProps<"/room/[roomId]">, "params">) {
   const { roomId } = await params;
-  if (!ROOM_ID_PATTERN.test(roomId)) notFound();
+  if (!ROOM_REFERENCE_PATTERN.test(roomId)) notFound();
 
   return (
     <>

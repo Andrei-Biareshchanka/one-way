@@ -1,6 +1,6 @@
 "use client";
 
-import { ROOM_ID_PATTERN } from "@one-way/core";
+import { ROOM_CODE_PATTERN } from "@one-way/core";
 import { useRouter } from "next/navigation";
 import { useState, type FormEvent } from "react";
 
@@ -11,7 +11,7 @@ const ROOM_CODE_LENGTH = 6;
 export function JoinRoomForm() {
   const router = useRouter();
   const [code, setCode] = useState("");
-  const isValid = ROOM_ID_PATTERN.test(code);
+  const isValid = ROOM_CODE_PATTERN.test(code);
 
   const handleSubmit = (event: FormEvent) => {
     event.preventDefault();

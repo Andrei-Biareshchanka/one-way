@@ -2,7 +2,9 @@ import { z } from "zod";
 
 import type { GameState, PlayerCount } from "../game/game.js";
 
-export const ROOM_ID_PATTERN = /^\d{6}$/;
+export const ROOM_CODE_PATTERN = /^\d{6}$/;
+export const ROOM_ID_PATTERN = /^[a-z0-9]{16}$/;
+export const ROOM_REFERENCE_PATTERN = /^(\d{6}|[a-z0-9]{16})$/;
 const PLAYER_TOKEN_MAX_LENGTH = 64;
 export const SEAT_TAKEN_CLOSE_CODE = 4001;
 
@@ -29,7 +31,7 @@ const clientMessageSchema = z.discriminatedUnion("event", [
   z.strictObject({
     event: z.literal("joinRoom"),
     data: z.strictObject({
-      roomId: z.string().regex(ROOM_ID_PATTERN),
+      roomId: z.string().regex(ROOM_REFERENCE_PATTERN),
     }),
   }),
   z.strictObject({
@@ -49,6 +51,7 @@ export type ServerErrorCode =
   | "invalid-message"
   | "room-not-found"
   | "room-full"
+  | "too-many-attempts"
   | "invalid-token"
   | "not-in-room"
   | "already-in-room"
@@ -62,6 +65,7 @@ export type SeatStatus = "empty" | "online" | "offline";
 
 export interface RoomState {
   roomId: string;
+  roomCode: string | null;
   seat: number;
   playerToken: string;
   joinedCount: number;
