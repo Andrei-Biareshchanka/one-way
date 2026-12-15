@@ -8,7 +8,10 @@ import {
 import { forgetSeatToken, saveSeatToken } from "./seatStorage";
 
 function getEntryRoomId(entryMessage: EntryMessage): string | null {
-  return entryMessage.event === "createRoom" ? null : entryMessage.data.roomId;
+  return entryMessage.event === "joinRoom" ||
+    entryMessage.event === "rejoinRoom"
+    ? entryMessage.data.roomId
+    : null;
 }
 
 export function useRememberSeat(

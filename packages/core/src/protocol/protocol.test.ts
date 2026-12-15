@@ -8,6 +8,7 @@ const ROOM_ID = "k3x9a0d7qm2zt8vb";
 const VALID_MESSAGES = [
   { event: "createRoom", data: { playerCount: 2 } },
   { event: "createRoom", data: { playerCount: 4 } },
+  { event: "findGame", data: { playerCount: 2 } },
   { event: "joinRoom", data: { roomId: ROOM_CODE } },
   { event: "joinRoom", data: { roomId: ROOM_ID } },
   {
@@ -49,6 +50,14 @@ const INVALID_INPUTS = [
   {
     name: "a player count as text",
     input: { event: "createRoom", data: { playerCount: "2" } },
+  },
+  {
+    name: "a search without a player count",
+    input: { event: "findGame", data: {} },
+  },
+  {
+    name: "a search for 3 players",
+    input: { event: "findGame", data: { playerCount: 3 } },
   },
   {
     name: "a rejoin without a token",

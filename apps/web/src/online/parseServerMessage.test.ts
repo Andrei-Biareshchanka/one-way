@@ -30,6 +30,12 @@ describe("parseServerMessage", () => {
     expect(parseServerMessage(JSON.stringify(fullRoom))).toEqual(fullRoom);
   });
 
+  it("accepts the start of a search", () => {
+    const searching = { event: "searching", data: { playerCount: 2 } };
+
+    expect(parseServerMessage(JSON.stringify(searching))).toEqual(searching);
+  });
+
   it("accepts an error", () => {
     const error = { event: "error", data: { code: "room-full" } };
 
@@ -41,6 +47,10 @@ describe("parseServerMessage", () => {
     { name: "a value that is not text", input: new ArrayBuffer(8) },
     { name: "JSON null", input: "null" },
     { name: "an unknown event", input: '{"event":"fly","data":{}}' },
+    {
+      name: "a search without a player count",
+      input: '{"event":"searching","data":{}}',
+    },
     { name: "an error without a code", input: '{"event":"error","data":{}}' },
     {
       name: "a room state without seat statuses",

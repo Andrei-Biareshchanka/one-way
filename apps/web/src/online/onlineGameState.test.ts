@@ -5,6 +5,7 @@ import {
   createRoomMessage,
   INITIAL_ONLINE_STATE,
   isMyTurn,
+  findGameMessage,
   getReconnectDelay,
   getRoomPath,
   getWaitingHeadline,
@@ -319,5 +320,45 @@ describe("getWaitingHeadline", () => {
     expect(getWaitingHeadline(["online", "offline", "empty", "empty"])).toBe(
       "Waiting for 2 more players…",
     );
+  });
+});
+
+describe("finding a game", () => {
+  const SEARCHING = {
+    event: "searching",
+    data: { playerCount: 2 },
+  } satisfies ServerMessage;
+
+  it("builds the message that starts a search", () => {
+    expect(findGameMessage(2)).toEqual({
+      event: "findGame",
+      data: { playerCount: 2 },
+    });
+  });
+
+  it("shows the search when the server says it started", () => {
+    expect(
+      onlineGameReducer(INITIAL_ONLINE_STATE, {
+        type: "serverMessage",
+        message: SEARCHING,
+      }),
+    ).toEqual({ status: "searching" });
+  });
+
+  it("enters the room when an opponent is found", () => {
+    const room = makeRoom();
+
+    expect(
+      onlineGameReducer(
+        { status: "searching" },
+        { type: "serverMessage", message: roomStateMessage(room) },
+      ),
+    ).toEqual({ status: "inRoom", room, rejection: null });
+  });
+
+  it("fails when the connection closes during the search", () => {
+    expect(
+      onlineGameReducer({ status: "searching" }, CONNECTION_CLOSED),
+    ).toEqual({ status: "failed", reason: "connection-failed" });
   });
 });

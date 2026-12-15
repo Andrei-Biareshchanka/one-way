@@ -15,6 +15,7 @@ import {
   isWaitingForPlayers,
   toPlayerCount,
 } from "./onlineGameState";
+import { SearchingScreen } from "./SearchingScreen";
 import { useOnlineGame } from "./useOnlineGame";
 import { WaitingRoom } from "./WaitingRoom";
 
@@ -27,6 +28,9 @@ export function OnlineGame({ entryMessage }: OnlineGameProps) {
 
   if (state.status === "connecting") {
     return <p aria-live="polite">Connecting…</p>;
+  }
+  if (state.status === "searching") {
+    return <SearchingScreen />;
   }
   if (state.status === "failed") {
     return (

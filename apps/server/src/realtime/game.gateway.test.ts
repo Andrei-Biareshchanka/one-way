@@ -305,6 +305,112 @@ describe("GameGateway", () => {
     return message.event === "roomState" ? message.data.seats : message;
   }
 
+  describe("finding a game", () => {
+    const FIND_GAME = { event: "findGame", data: { playerCount: 2 } };
+
+    it("tells a lone player that the search has started", async () => {
+      const client = await connectClient();
+
+      client.sendJson(FIND_GAME);
+
+      expect(await client.nextMessage()).toEqual({
+        event: "searching",
+        data: { playerCount: 2 },
+      });
+    });
+
+    it("seats two searching players in one room", async () => {
+      const first = await connectClient();
+      const second = await connectClient();
+
+      first.sendJson(FIND_GAME);
+      await first.nextMessage();
+      second.sendJson(FIND_GAME);
+      const firstState = await first.nextMessage();
+      const secondState = await second.nextMessage();
+
+      expect(firstState).toMatchObject({
+        event: "roomState",
+        data: { seat: 0, joinedCount: 2, roomCode: null },
+      });
+      expect(secondState).toMatchObject({
+        event: "roomState",
+        data: { seat: 1, joinedCount: 2 },
+      });
+      expect(firstState.event === "roomState" && firstState.data.roomId).toBe(
+        secondState.event === "roomState" && secondState.data.roomId,
+      );
+    });
+
+    it("gives each player a different token", async () => {
+      const first = await connectClient();
+      const second = await connectClient();
+
+      first.sendJson(FIND_GAME);
+      await first.nextMessage();
+      second.sendJson(FIND_GAME);
+      const firstState = await first.nextMessage();
+      const secondState = await second.nextMessage();
+
+      expect(
+        firstState.event === "roomState" && firstState.data.playerToken,
+      ).not.toBe(
+        secondState.event === "roomState" && secondState.data.playerToken,
+      );
+    });
+
+    it("does not pair a player who left the search", async () => {
+      const leaver = await connectClient();
+      leaver.sendJson(FIND_GAME);
+      await leaver.nextMessage();
+      leaver.close();
+      await new Promise((resolve) => setTimeout(resolve, 100));
+      const next = await connectClient();
+
+      next.sendJson(FIND_GAME);
+
+      expect(await next.nextMessage()).toMatchObject({ event: "searching" });
+    });
+
+    it("refuses a player who is already searching", async () => {
+      const client = await connectClient();
+      client.sendJson(FIND_GAME);
+      await client.nextMessage();
+
+      client.sendJson(FIND_GAME);
+
+      expect(await client.nextMessage()).toEqual({
+        event: "error",
+        data: { code: "already-in-room" },
+      });
+    });
+
+    it("refuses a player who is already in a room", async () => {
+      const { creator } = await createRoom(2);
+
+      creator.sendJson(FIND_GAME);
+
+      expect(await creator.nextMessage()).toEqual({
+        event: "error",
+        data: { code: "already-in-room" },
+      });
+    });
+
+    it("lets the matched players play", async () => {
+      const first = await connectClient();
+      const second = await connectClient();
+      first.sendJson(FIND_GAME);
+      await first.nextMessage();
+      second.sendJson(FIND_GAME);
+      await first.nextMessage();
+      await second.nextMessage();
+
+      first.sendJson({ event: "move", data: { x: 4, y: 7 } });
+
+      expect(await second.nextMessage()).toMatchObject({ event: "roomState" });
+    });
+  });
+
   describe("rejoining", () => {
     function playerTokenOf(message: ServerMessage): string {
       if (message.event !== "roomState") {

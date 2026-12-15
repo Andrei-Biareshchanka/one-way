@@ -67,6 +67,22 @@ export class RoomsService {
     return { roomId: room.id, seat: CREATOR_SEAT };
   }
 
+  createMatchedRoom(playerCount: PlayerCount): string {
+    const room: Room = {
+      id: generateRoomId(),
+      code: null,
+      game: createGame(playerCount),
+      joinedCount: playerCount,
+      seatTokens: Array.from({ length: playerCount }, () => randomUUID()),
+    };
+    this.rooms.set(room.id, room);
+    this.logger.log(
+      `Room ${room.id} created by matching ${playerCount} players`,
+    );
+
+    return room.id;
+  }
+
   joinRoom(reference: string): JoinRoomResult {
     const room = this.findByReference(reference);
     if (!room) {
