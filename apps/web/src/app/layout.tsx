@@ -4,7 +4,7 @@ import "./globals.css";
 
 export const metadata: Metadata = {
   title: "One Way",
-  description: "Online board game for 2 or 4 players",
+  description: "Online board game for 2 players",
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
