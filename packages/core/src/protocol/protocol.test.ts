@@ -2,14 +2,18 @@ import { describe, expect, it } from "vitest";
 
 import { parseClientMessage } from "./protocol.js";
 
+const ROOM_CODE = "048213";
+const ROOM_ID = "k3x9a0d7qm2zt8vb";
+
 const VALID_MESSAGES = [
   { event: "createRoom", data: { playerCount: 2 } },
   { event: "createRoom", data: { playerCount: 4 } },
-  { event: "joinRoom", data: { roomId: "048213" } },
+  { event: "joinRoom", data: { roomId: ROOM_CODE } },
+  { event: "joinRoom", data: { roomId: ROOM_ID } },
   {
     event: "rejoinRoom",
     data: {
-      roomId: "048213",
+      roomId: ROOM_ID,
       playerToken: "3f2b8c1e-5a47-4d0e-9c1a-7b6d2e4f8a10",
     },
   },
@@ -48,37 +52,56 @@ const INVALID_INPUTS = [
   },
   {
     name: "a rejoin without a token",
-    input: { event: "rejoinRoom", data: { roomId: "048213" } },
+    input: { event: "rejoinRoom", data: { roomId: ROOM_ID } },
   },
   {
     name: "a rejoin with an empty token",
-    input: { event: "rejoinRoom", data: { roomId: "048213", playerToken: "" } },
+    input: { event: "rejoinRoom", data: { roomId: ROOM_ID, playerToken: "" } },
   },
   {
     name: "a rejoin with a token that is too long",
     input: {
       event: "rejoinRoom",
-      data: { roomId: "048213", playerToken: "a".repeat(65) },
+      data: { roomId: ROOM_ID, playerToken: "a".repeat(65) },
     },
+  },
+  {
+    name: "a rejoin with a room code instead of a room id",
+    input: {
+      event: "rejoinRoom",
+      data: { roomId: ROOM_CODE, playerToken: "token" },
+    },
+  },
+  {
+    name: "a room id that is too short",
+    input: { event: "joinRoom", data: { roomId: ROOM_ID.slice(1) } },
+  },
+  {
+    name: "a room id with capital letters",
+    input: { event: "joinRoom", data: { roomId: ROOM_ID.toUpperCase() } },
+  },
+  {
+    name: "a room id with symbols",
+    input: { event: "joinRoom", data: { roomId: "k3x9a0d7qm2zt8v-" } },
   },
   {
     name: "an empty room id",
     input: { event: "joinRoom", data: { roomId: "" } },
   },
   {
-    name: "a room id that is too short",
+    name: "a room code that is too short",
     input: { event: "joinRoom", data: { roomId: "12345" } },
   },
   {
-    name: "a room id that is too long",
+    name: "a room code that is too long",
     input: { event: "joinRoom", data: { roomId: "1234567" } },
   },
   {
-    name: "a room id with letters",
+    name: "a room code with letters",
     input: { event: "joinRoom", data: { roomId: "12a456" } },
   },
   {
-    name: "a room id with a line break at the end",
+    name: "a room code with a line break at the end",
     input: { event: "joinRoom", data: { roomId: "123456\n" } },
   },
   {

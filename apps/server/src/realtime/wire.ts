@@ -32,6 +32,7 @@ export function roomStateMessage(
     event: "roomState",
     data: {
       roomId: room.id,
+      roomCode: room.code,
       seat,
       playerToken: room.seatTokens[seat] ?? "",
       joinedCount: room.joinedCount,

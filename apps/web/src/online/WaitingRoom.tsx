@@ -29,13 +29,14 @@ export function WaitingRoom({ room }: WaitingRoomProps) {
       className="flex flex-col items-center gap-3"
     >
       <p className="text-sm text-slate-600">Room code</p>
-      <p className="text-5xl font-semibold tracking-widest">{room.roomId}</p>
+      <p className="text-5xl font-semibold tracking-widest">{room.roomCode}</p>
       <p aria-live="polite" className="font-medium">
         {getWaitingHeadline(room.seats)}
       </p>
       <SeatList room={room} />
       <p className="text-sm text-slate-600">
-        Share the code or the link. The game starts when everyone has joined.
+        Share the link or the code. The code works only until the room is full.
+        The game starts when everyone has joined.
       </p>
       <button type="button" className={BUTTON_CLASS} onClick={copyLink}>
         {hasCopied ? "Link copied" : "Copy link"}

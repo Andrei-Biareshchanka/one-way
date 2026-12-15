@@ -6,7 +6,8 @@ import { parseServerMessage } from "./parseServerMessage";
 const ROOM_STATE = {
   event: "roomState",
   data: {
-    roomId: "123456",
+    roomId: "k3x9a0d7qm2zt8vb",
+    roomCode: "123456",
     seat: 0,
     playerToken: "token-0",
     joinedCount: 1,
@@ -18,6 +19,15 @@ const ROOM_STATE = {
 describe("parseServerMessage", () => {
   it("accepts a room state", () => {
     expect(parseServerMessage(JSON.stringify(ROOM_STATE))).toEqual(ROOM_STATE);
+  });
+
+  it("accepts a room that is full and has no code", () => {
+    const fullRoom = {
+      ...ROOM_STATE,
+      data: { ...ROOM_STATE.data, roomCode: null },
+    };
+
+    expect(parseServerMessage(JSON.stringify(fullRoom))).toEqual(fullRoom);
   });
 
   it("accepts an error", () => {
@@ -36,6 +46,13 @@ describe("parseServerMessage", () => {
       name: "a room state without seat statuses",
       input:
         '{"event":"roomState","data":{"roomId":"1","seat":0,"joinedCount":1,"game":{"players":[]}}}',
+    },
+    {
+      name: "a room state without a room code",
+      input: JSON.stringify({
+        ...ROOM_STATE,
+        data: { ...ROOM_STATE.data, roomCode: undefined },
+      }),
     },
     {
       name: "a room state without a game",
