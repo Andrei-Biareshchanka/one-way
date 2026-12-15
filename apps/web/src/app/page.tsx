@@ -11,16 +11,10 @@ export default function MenuPage() {
         <Link href="/local/2" className={BUTTON_CLASS}>
           2 players
         </Link>
-        <Link href="/local/4" className={BUTTON_CLASS}>
-          4 players
-        </Link>
       </nav>
       <nav aria-label="Online game" className="flex flex-col gap-2 text-center">
         <Link href="/online/2" className={BUTTON_CLASS}>
           Online · 2 players
-        </Link>
-        <Link href="/online/4" className={BUTTON_CLASS}>
-          Online · 4 players
         </Link>
       </nav>
       <JoinRoomForm />

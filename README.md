@@ -1,8 +1,8 @@
 # One Way
 
-An online game for 2 or 4 players: be the first to move your pawn to the opposite side of the board, and use walls to slow your opponents down.
+An online game for 2 players: be the first to move your pawn to the opposite side of the board, and use walls to slow your opponents down.
 
-**Status:** in progress. The local game (one screen) and the online game are playable for 2 or 4 players. Online, players create a room, share a 6-digit code or link, see who is online and get their seat back after a reload, a closed tab or a lost connection. Deployment is next.
+**Status:** in progress. The local game (one screen) and the online game are playable for 2 players (the rules and server already support 4). Online, players create a room, share a 6-digit code or link, see who is online and get their seat back after a reload, a closed tab or a lost connection. Deployment is next.
 
 ## Game rules
 
@@ -48,14 +48,14 @@ The rules live in `core`. The web app only draws the game, and the server only m
 
 ## Routes
 
-| Where  | Address                  | What                                         |
-| ------ | ------------------------ | -------------------------------------------- |
-| web    | `/`                      | menu                                         |
-| web    | `/local/2`, `/local/4`   | local game for 2 or 4 players                |
-| web    | `/online/2`, `/online/4` | create an online room for 2 or 4 players     |
-| web    | `/room/<code>`           | join a room, or return to your seat          |
-| server | `GET /health`            | status and number of rooms                   |
-| server | `/ws`                    | WebSocket, messages as `{ "event", "data" }` |
+| Where  | Address        | What                                         |
+| ------ | -------------- | -------------------------------------------- |
+| web    | `/`            | menu                                         |
+| web    | `/local/2`     | local game for 2 players                     |
+| web    | `/online/2`    | create an online room for 2 players          |
+| web    | `/room/<code>` | join a room, or return to your seat          |
+| server | `GET /health`  | status and number of rooms                   |
+| server | `/ws`          | WebSocket, messages as `{ "event", "data" }` |
 
 ## Online play
 

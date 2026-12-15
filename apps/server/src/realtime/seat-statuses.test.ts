@@ -5,7 +5,15 @@ import type { Room } from "../rooms/room.js";
 import { getSeatStatuses } from "./seat-statuses.js";
 
 function makeRoom(playerCount: 2 | 4, joinedCount: number): Room {
-  return { id: "123456", game: createGame(playerCount), joinedCount };
+  return {
+    id: "123456",
+    game: createGame(playerCount),
+    joinedCount,
+    seatTokens: Array.from(
+      { length: joinedCount },
+      (_, seat) => `token-${seat}`,
+    ),
+  };
 }
 
 describe("getSeatStatuses", () => {
