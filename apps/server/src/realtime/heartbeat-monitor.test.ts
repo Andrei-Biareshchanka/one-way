@@ -1,4 +1,12 @@
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import {
+  type Mock,
+  afterEach,
+  beforeEach,
+  describe,
+  expect,
+  it,
+  vi,
+} from "vitest";
 
 import {
   type HeartbeatClient,
@@ -7,8 +15,8 @@ import {
 } from "./heartbeat-monitor.js";
 
 interface FakeClient extends HeartbeatClient {
-  ping: ReturnType<typeof vi.fn>;
-  terminate: ReturnType<typeof vi.fn>;
+  ping: Mock<() => void>;
+  terminate: Mock<() => void>;
   answerPing(): void;
 }
 
